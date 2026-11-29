@@ -854,19 +854,23 @@ textarea.inp{resize:vertical;min-height:65px}
 <div class="overlay hidden" id="modal-wa">
   <div class="modal modal-lg">
     <div class="modal-hd">
-      <span class="modal-title">WhatsApp Reminder</span>
+      <span class="modal-title" id="wa-title">WhatsApp Reminder</span>
       <button class="modal-close" onclick="closeWaModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px;font-size:13px">
       <label><input type="checkbox" id="wa-borg" checked onchange="waBuildMsg()"/> Borg scale (RPE)</label>
-      <label><input type="checkbox" id="wa-hooper" checked onchange="waBuildMsg()"/> TQR / Hooper</label>
+      <label><input type="checkbox" id="wa-tqr" checked onchange="waBuildMsg()"/> TQR</label>
+      <label><input type="checkbox" id="wa-hooper" checked onchange="waBuildMsg()"/> Hooper</label>
       <label><input type="checkbox" id="wa-active" checked onchange="waRenderList()"/> Only Active players</label>
     </div>
     <label class="lbl">Message ({nome} = first name)</label>
     <textarea class="inp" id="wa-msg" rows="7" style="margin-bottom:12px"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div id="wa-count" style="font-size:12px;color:var(--muted)"></div>
-      <button class="btn btn-perf btn-sm" onclick="waSendNext()">Send to next</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-perf btn-sm" onclick="waSendGroupChat()" title="Opens WhatsApp: choose your group chat and press Send">Send to WhatsApp group chat</button>
+        <button class="btn btn-outline btn-sm" onclick="waSendNext()">Send to next (individual)</button>
+      </div>
     </div>
     <div id="wa-list" style="max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:10px"></div>
     <div style="font-size:11px;color:var(--muted);margin-top:8px">WhatsApp opens with the message ready: press Send there. Messages cannot be sent automatically; each one needs your confirmation in WhatsApp.</div>
@@ -2195,6 +2199,9 @@ function renderGroups(){
         <button class="ico-btn" title="Edit" onclick="openGruppoModal(${g.id})">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
+        <button class="ico-btn" title="WhatsApp reminder" onclick="openWaModal(${g.id})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        </button>
         <button class="ico-btn" title="Vedi members" onclick="filtraPazPerGruppo(${g.id})">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         </button>
@@ -2313,8 +2320,9 @@ renderTable();
 <script>
 // ── WhatsApp reminders ──
 const WA_BORG='https://docs.google.com/forms/d/e/1FAIpQLSfQBRK-nDxgdppuNXYnqZbxlf28SQrIphS_Kra14kyA91lR5w/viewform';
+const WA_TQR='https://docs.google.com/forms/d/e/1FAIpQLSc9JLKz_Hk90kD_VYRcmlP4M3YJ_t34FaE3WR6BfZXumYfkBw/viewform';
 const WA_HOOPER='https://docs.google.com/forms/d/e/1FAIpQLScHNnBFTy1AdvNb8iHHnq--SX20eN7EmuwV82Nll3KBJ35Mag/viewform';
-let waSent={};
+let waSent={};let waGroup=null;
 function waPhone(raw){
   let n=String(raw||'').replace(/[^\d+]/g,'');
   if(!n)return '';
@@ -2324,16 +2332,18 @@ function waPhone(raw){
   return n.length>=9?n:'';
 }
 function waBuildMsg(){
-  const b=document.getElementById('wa-borg').checked,h=document.getElementById('wa-hooper').checked;
+  const b=document.getElementById('wa-borg').checked,q=document.getElementById('wa-tqr').checked,h=document.getElementById('wa-hooper').checked;
   let m='Ciao {nome}, promemoria da A.C. Carpi: compila oggi i questionari.\n';
   if(b)m+='\n• Scala di Borg (RPE) dopo l\'allenamento:\n'+WA_BORG+'\n';
-  if(h)m+='\n• TQR / Hooper:\n'+WA_HOOPER+'\n';
+  if(q)m+='\n• TQR:\n'+WA_TQR+'\n';
+  if(h)m+='\n• Hooper:\n'+WA_HOOPER+'\n';
   m+='\nGrazie!';
   document.getElementById('wa-msg').value=m;
 }
 function waPlayers(){
   const onlyAct=document.getElementById('wa-active').checked;
-  return paz.filter(p=>!onlyAct||p.stato==='Active').sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||''));
+  const g=waGroup?gruppi.find(x=>x.id===waGroup):null;
+  return paz.filter(p=>(!g||(g.members||[]).includes(p.id))&&(!onlyAct||p.stato==='Active')).sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||''));
 }
 function waLink(p){
   const ph=waPhone(p.telefono);
@@ -2364,8 +2374,15 @@ function waSendNext(){
   if(!p){toast('All reminders already opened');return}
   waSendOne(p.id);
 }
-function openWaModal(){
+function waSendGroupChat(){
+  const msg=document.getElementById('wa-msg').value.replace(/\{nome\}/g,'a tutti');
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+function openWaModal(gid){
   waSent={};
+  waGroup=(typeof gid==='number')?gid:null;
+  const g=waGroup?gruppi.find(x=>x.id===waGroup):null;
+  document.getElementById('wa-title').textContent='WhatsApp Reminder'+(g?' — '+g.nome:'');
   waBuildMsg();waRenderList();
   document.getElementById('modal-wa').classList.remove('hidden');
 }
