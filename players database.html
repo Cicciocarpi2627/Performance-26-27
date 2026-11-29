@@ -2333,8 +2333,8 @@ function waPhone(raw){
 }
 function waBuildMsg(){
   const b=document.getElementById('wa-borg').checked,q=document.getElementById('wa-tqr').checked,h=document.getElementById('wa-hooper').checked;
-  let m='Ciao {nome}, promemoria da A.C. Carpi: compila oggi i questionari.\n';
-  if(b)m+='\n• Scala di Borg (RPE) dopo l\'allenamento:\n'+WA_BORG+'\n';
+  let m='Ciao, promemoria questionario.\n';
+  if(b)m+='\n• Scala di Borg (RPE):\n'+WA_BORG+'\n';
   if(q)m+='\n• TQR:\n'+WA_TQR+'\n';
   if(h)m+='\n• Hooper:\n'+WA_HOOPER+'\n';
   m+='\nGrazie!';
