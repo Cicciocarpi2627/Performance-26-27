@@ -228,6 +228,10 @@
   .badge.pm{background:rgba(20,19,18,.09); color:var(--ink);}
   .badge.type-training{background:var(--surface-3); color:var(--ink-2); border:1px solid var(--line);}
   .badge.type-match{background:var(--red); color:#fff;}
+  .badge.type-injury{background:#2563EB; color:#fff;}
+  .session-chip.is-injury{background:#EAF2FF; border-color:#2563EB;}
+  .mc-tag.injury{background:#2563EB; color:#fff; font-weight:600;}
+  .legend .l-inj{background:#2563EB;}
   .badge.md{background:transparent; color:var(--red); border:1px solid var(--red); font-weight:700;}
   .fill-row{display:flex; gap:3px;}
   .fill-dot{width:6px; height:6px; border-radius:50%; background:var(--line);}
@@ -448,6 +452,7 @@
     <div class="legend">
       <span><i class="l-tr" style="border-radius:2px;"></i>Training</span>
       <span><i class="l-md"></i>Match Day</span>
+      <span><i class="l-inj"></i>Injury</span>
       <span><i class="l-tech"></i>Technical / Tactical</span>
       <span><i class="l-cond"></i>Conditioning</span>
     </div>
@@ -475,8 +480,8 @@
   <div id="pageTrainingLog">
   <div class="controls">
     <div class="view-toggle">
-      <button id="btnWeek" class="active">Week</button>
-      <button id="btnMonth">Month</button>
+      <button id="btnWeek">Week</button>
+      <button id="btnMonth" class="active">Month</button>
     </div>
     <div class="nav">
       <button id="prevBtn">‹</button>
@@ -510,6 +515,19 @@
     <div id="injMonthView" class="month-grid" style="display:none;"></div>
   </div><!-- /pageInjury -->
 </div><!-- /shell -->
+
+<div class="overlay" id="chooseOverlay">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h2>New session</h2>
+      <button id="closeChoose">&times;</button>
+    </div>
+    <div style="padding:22px; display:grid; gap:12px;">
+      <button class="add-btn" id="chooseTeam" style="width:100%; padding:16px;">Team session</button>
+      <button class="add-btn" id="chooseInjury" style="width:100%; padding:16px; background:#2563EB; border-color:#2563EB;">Injury session</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="overlay">
   <div class="modal">
@@ -692,7 +710,7 @@
 
   let entries = []; // populated live from Firestore via window.TrainingLog.setEntries
   let injuries = []; // populated live from Firestore via window.TrainingLog.setInjuries
-  let view = 'week'; // 'week' | 'month'
+  let view = 'month'; // 'week' | 'month' (default: month)
   let anchorDate = new Date(); // current reference date
   let editingId = null;
   let editingInjuryId = null;
@@ -706,6 +724,7 @@
     if(qd && /^\d{4}-\d{2}-\d{2}$/.test(qd)){
       anchorDate = new Date(qd+'T12:00:00');
       view = 'week';
+      window.__tlDeepWeek = true;
       const qs = qp.get('s');
       pendingOpen = { date: qd, session: (qs==='AM'||qs==='PM') ? qs : null };
     }
@@ -726,6 +745,7 @@
     },
     setInjuries(newInjuries){
       injuries = newInjuries;
+      render();
       renderInjuries();
     }
   };
@@ -807,6 +827,16 @@
     if(view==='week') renderWeek(); else renderMonth();
   }
 
+  function injuryChipMain(inj){
+    return `<div class="session-chip is-injury" data-iid="${inj.id}">
+      <div class="sc-top">
+        <span class="badge ${(inj.session||'AM').toLowerCase()}">${inj.session==='PM'?'Afternoon':'Morning'}</span>
+        <span class="badge type-injury">Injury</span>
+      </div>
+      <div class="sc-note" style="max-height:none;color:var(--ink);font-weight:600;">${escapeHtml(inj.name||'')}${inj.type ? ' · '+escapeHtml(inj.type) : ''}</div>
+    </div>`;
+  }
+
   function renderWeek(){
     weekViewEl.style.display='grid';
     monthViewEl.style.display='none';
@@ -828,6 +858,7 @@
       if(dayEntries.length){
         chipsHtml = dayEntries.map(e=>sessionChip(e)).join('');
       }
+      chipsHtml += injuries.filter(x=>x.date===iso).sort((a,b)=> a.session==='AM'?-1:1).map(injuryChipMain).join('');
 
       col.innerHTML = `
         <div class="day-head">
@@ -842,10 +873,13 @@
     }
 
     weekViewEl.querySelectorAll('.day-add').forEach(btn=>{
-      btn.addEventListener('click', ()=> openModal(null, btn.dataset.date));
+      btn.addEventListener('click', ()=> openChooser(btn.dataset.date));
     });
-    weekViewEl.querySelectorAll('.session-chip').forEach(chip=>{
+    weekViewEl.querySelectorAll('.session-chip[data-id]').forEach(chip=>{
       chip.addEventListener('click', ()=> openModal(chip.dataset.id));
+    });
+    weekViewEl.querySelectorAll('.session-chip[data-iid]').forEach(chip=>{
+      chip.addEventListener('click', ()=> openInjuryModal(chip.dataset.iid));
     });
   }
 
@@ -891,10 +925,14 @@
       const hasMatch = dayEntries.some(e=>e.dtype==='match');
       const cell = document.createElement('div');
       cell.className = 'month-cell'+(outside?' outside':'')+(sameDay(d,today)?' is-today':'')+(hasMatch?' has-match':'');
-      const tags = dayEntries.slice(0,3).map(e=>{
+      const sessTags = dayEntries.slice(0,3).map(e=>{
         const isMatch = e.dtype==='match';
         return `<div class="mc-tag ${isMatch?'match':''}"><i class="${e.session.toLowerCase()}"></i>${e.session} · ${typeLabel(e)}${(isMatch && e.opp) ? ' vs '+escapeHtml(e.opp) : ''}</div>`;
-      }).join('');
+      });
+      const dayInj = injuries.filter(x=>x.date===iso);
+      const injTags = dayInj.slice(0,3).map(x=>`<div class="mc-tag injury">${x.session||'AM'} · ${escapeHtml(x.name||'Injury')}</div>`);
+      const more = (dayEntries.length>3?dayEntries.length-3:0)+(dayInj.length>3?dayInj.length-3:0);
+      const tags = [...sessTags, ...injTags].join('') + (more?`<div class="mc-tag">+${more}</div>`:'');
       cell.innerHTML = `<div class="mc-num">${d.getDate()}${dayMdPill(iso)}</div><div class="mc-sessions">${tags}</div>`;
       cell.addEventListener('click', ()=>{
         anchorDate = d;
@@ -1115,7 +1153,14 @@
     }
   });
 
-  document.getElementById('addBtn').addEventListener('click', ()=> openModal(null, toISO(anchorDate)));
+  // Un solo punto di inserimento: sceglie tra Team session e Injury session
+  let chooseDate = null;
+  function openChooser(date){ chooseDate = date; document.getElementById('chooseOverlay').classList.add('open'); }
+  function closeChooser(){ document.getElementById('chooseOverlay').classList.remove('open'); }
+  document.getElementById('closeChoose').addEventListener('click', closeChooser);
+  document.getElementById('chooseTeam').addEventListener('click', ()=>{ closeChooser(); openModal(null, chooseDate); });
+  document.getElementById('chooseInjury').addEventListener('click', ()=>{ closeChooser(); openInjuryModal(null, chooseDate); });
+  document.getElementById('addBtn').addEventListener('click', ()=> openChooser(toISO(anchorDate)));
 
   // ---------- Nav ----------
   document.getElementById('btnWeek').addEventListener('click', ()=>{
@@ -1130,6 +1175,7 @@
     document.getElementById('btnWeek').classList.remove('active');
     render();
   });
+  if(view==='week'){ document.getElementById('btnWeek').classList.add('active'); document.getElementById('btnMonth').classList.remove('active'); }
   document.getElementById('prevBtn').addEventListener('click', ()=>{
     if(view==='week') anchorDate.setDate(anchorDate.getDate()-7);
     else anchorDate.setMonth(anchorDate.getMonth()-1);
