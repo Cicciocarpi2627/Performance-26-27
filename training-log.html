@@ -579,6 +579,7 @@
     <div class="modal-foot">
       <button class="btn btn-del" id="deleteBtn" style="display:none;">Delete</button>
       <button class="btn btn-cancel" id="copyBtn" style="display:none;">Copy</button>
+      <button class="btn btn-cancel" id="gpsReportBtn" title="Apre il report GPS della stessa data">GPS Report</button>
       <div style="display:flex; gap:10px; margin-left:auto;">
         <button class="btn btn-cancel" id="printBtn">Print</button>
         <button class="btn btn-cancel" id="cancelBtn">Cancel</button>
@@ -942,6 +943,13 @@
     modalTitle.textContent = 'New Session (copy)';
     deleteBtn.style.display='none';
     document.getElementById('copyBtn').style.display='none';
+  });
+
+  // Collegamento al report GPS della stessa data (e AM/PM) nella GPS dashboard.
+  document.getElementById('gpsReportBtn').addEventListener('click', ()=>{
+    const d = fEl('date').value;
+    if(!d) return;
+    window.open('gps-dashboard.html?report=' + d + '&s=' + currentSession, '_blank');
   });
 
   document.getElementById('printBtn').addEventListener('click', ()=>{
