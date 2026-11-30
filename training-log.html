@@ -309,6 +309,9 @@
   .session-toggle button.sel.type-training{background:var(--surface-3); border-color:var(--ink); color:var(--ink);}
   .session-toggle button.sel.type-match{background:var(--red); border-color:var(--red); color:#fff;}
 
+  .match-only{display:none;}
+  .match-mode .match-only{display:grid;}
+  .match-mode .train-only{display:none !important;}
   .md-wrap{display:none;}
   .md-wrap.show{display:block;}
   .md-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
@@ -545,7 +548,22 @@
         </div>
       </div>
 
-      <div class="field-row">
+      <div class="field-row match-only" id="matchFields">
+        <div class="field">
+          <label>Competition</label>
+          <select id="f_comp">
+            <option value="Campionato">Campionato</option>
+            <option value="Coppa">Coppa</option>
+            <option value="Amichevole">Amichevole</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Opponent</label>
+          <input type="text" id="f_opp" placeholder="e.g. Modena">
+        </div>
+      </div>
+
+      <div class="field-row train-only">
         <div class="field">
           <label>Warm-up 1</label>
           <input type="text" id="f_wu1" placeholder="e.g. Dynamic mobility routine">
@@ -556,7 +574,7 @@
         </div>
       </div>
 
-      <div class="field-section" style="padding:0; overflow:hidden;">
+      <div class="field-section train-only" style="padding:0; overflow:hidden;">
         <div class="tt-tabs">
           <button type="button" class="tt-tab tech active" id="ttTabTech" data-target="ttPaneTech">Technical / Tactical Skills</button>
           <button type="button" class="tt-tab cond" id="ttTabCond" data-target="ttPaneCond">Conditioning</button>
@@ -581,7 +599,7 @@
         </div>
       </div>
 
-      <div class="field">
+      <div class="field train-only">
         <label>Notes</label>
         <textarea id="f_notes" placeholder="Fatigue, feeling, adjustments, coach remarks…" style="min-height:140px;"></textarea>
       </div>
@@ -843,7 +861,7 @@
         <span class="badge ${isMatch?'type-match':'type-training'}">${isMatch?'Match Day':'Training'}</span>
         ${(!isMatch && effMd(e)) ? (()=>{ const m=effMd(e); return `<span class="badge md"${m.auto?' style="opacity:.65;font-style:italic;" title="MD dedotto dalla data della partita"':''}>MD-${m.md}</span>`; })() : ''}
       </div>
-      <div class="fill-row">${techDots}${condDots}</div>
+      ${isMatch ? `<div class="sc-note" style="max-height:none;color:var(--ink);font-weight:600;">${e.opp ? 'vs '+escapeHtml(e.opp) : 'Match'}${e.comp ? ' · '+escapeHtml(e.comp) : ''}</div>` : `<div class="fill-row">${techDots}${condDots}</div>`}
       ${e.notes ? `<div class="sc-note">${escapeHtml(e.notes)}</div>` : ''}
     </div>`;
   }
@@ -875,7 +893,7 @@
       cell.className = 'month-cell'+(outside?' outside':'')+(sameDay(d,today)?' is-today':'')+(hasMatch?' has-match':'');
       const tags = dayEntries.slice(0,3).map(e=>{
         const isMatch = e.dtype==='match';
-        return `<div class="mc-tag ${isMatch?'match':''}"><i class="${e.session.toLowerCase()}"></i>${e.session} · ${typeLabel(e)}</div>`;
+        return `<div class="mc-tag ${isMatch?'match':''}"><i class="${e.session.toLowerCase()}"></i>${e.session} · ${typeLabel(e)}${(isMatch && e.opp) ? ' vs '+escapeHtml(e.opp) : ''}</div>`;
       }).join('');
       cell.innerHTML = `<div class="mc-num">${d.getDate()}${dayMdPill(iso)}</div><div class="mc-sessions">${tags}</div>`;
       cell.addEventListener('click', ()=>{
@@ -952,6 +970,8 @@
       currentSession = e.session;
       currentType = e.dtype || 'training';
       currentMd = hasManualMd(e) ? Number(e.md) : null;
+      document.getElementById('f_comp').value = e.comp || 'Campionato';
+      document.getElementById('f_opp').value = e.opp || '';
       mdTouched = hasManualMd(e);
       fEl('wu1').value = e.wu1||''; fEl('wu2').value = e.wu2||'';
       fEl('t1').value=e.t1||''; fEl('t2').value=e.t2||''; fEl('t3').value=e.t3||''; fEl('t4').value=e.t4||'';
@@ -967,6 +987,8 @@
       currentType = 'training';
       currentMd = null;
       mdTouched = false;
+      document.getElementById('f_comp').value = 'Campionato';
+      document.getElementById('f_opp').value = '';
     }
     if(!mdTouched && currentType==='training'){ const dd = derivedMd(fEl('date').value); if(dd) currentMd = dd.md; }
     updateSessionButtons();
@@ -989,6 +1011,7 @@
     btnMatch.classList.toggle('sel', currentType==='match');
     btnMatch.classList.toggle('type-match', currentType==='match');
     mdWrap.classList.toggle('show', currentType==='training');
+    overlay.classList.toggle('match-mode', currentType==='match');
     if(currentType==='match') currentMd = null;
   }
   btnAM.addEventListener('click', ()=>{ currentSession='AM'; updateSessionButtons(); });
@@ -1023,7 +1046,8 @@
   document.getElementById('gpsReportBtn').addEventListener('click', ()=>{
     const d = fEl('date').value;
     if(!d) return;
-    window.open('gps-dashboard.html?report=' + d + '&s=' + currentSession, '_blank');
+    const vs = currentType==='match' ? document.getElementById('f_opp').value.trim() : '';
+    window.open('gps-dashboard.html?report=' + d + '&s=' + currentSession + (vs ? '&vs=' + encodeURIComponent(vs) : ''), '_blank');
   });
 
   document.getElementById('printBtn').addEventListener('click', ()=>{
@@ -1031,6 +1055,13 @@
     const dateTxt = fmtDate(val('f_date'));
     const typeTxt = currentType==='match' ? 'Match Day' : 'Training';
     const mdTxt = currentType==='training' && currentMd!=null ? ` · MD-${currentMd}` : '';
+    if(currentType==='match'){
+      const opp = document.getElementById('f_opp').value.trim(), comp = document.getElementById('f_comp').value;
+      document.getElementById('printArea').className = '';
+      document.getElementById('printArea').innerHTML = `<h2>Match Day</h2><div class="pr-sub">${dateTxt} · ${currentSession==='AM'?'Morning':'Afternoon'}</div><div class="pr-row"><div><div class="pr-label">Competition</div>${escapeHtml(comp)}</div><div><div class="pr-label">Opponent</div>${escapeHtml(opp)||'—'}</div></div>`;
+      window.print();
+      return;
+    }
     let html = `<h2>${typeTxt} Session</h2><div class="pr-sub">${dateTxt} · ${currentSession==='AM'?'Morning':'Afternoon'}${mdTxt}</div>`;
     html += `<div class="pr-row"><div><div class="pr-label">Warm-up 1</div>${val('f_wu1')||'—'}</div><div><div class="pr-label">Warm-up 2</div>${val('f_wu2')||'—'}</div></div>`;
     html += `<div class="pr-block-title">Technical / Tactical Skills</div>`;
@@ -1052,6 +1083,8 @@
       id: editingId || (Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
       date, session: currentSession,
       dtype: currentType, md: currentType==='training' ? currentMd : null,
+      comp: currentType==='match' ? document.getElementById('f_comp').value : null,
+      opp: currentType==='match' ? document.getElementById('f_opp').value.trim() : null,
       wu1: fEl('wu1').value, wu2: fEl('wu2').value,
       t1: fEl('t1').value, t2: fEl('t2').value, t3: fEl('t3').value, t4: fEl('t4').value,
       c1: fEl('c1').value, c2: fEl('c2').value, c3: fEl('c3').value, c4: fEl('c4').value,
