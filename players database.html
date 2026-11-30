@@ -344,14 +344,35 @@ textarea.inp{resize:vertical;min-height:65px}
 </div>
 
 <!-- AREA GIOCATORE: vede solo la propria anagrafica -->
-<div id="player-home" class="hidden" style="min-height:100vh;background:var(--bg);padding:28px 16px">
-  <div style="max-width:560px;margin:0 auto">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-      <div style="font-size:18px;font-weight:800;color:#C8102E">A.C. CARPI · My profile</div>
-      <button class="btn btn-outline btn-sm" id="pl-signout-btn">Sign out</button>
+<style>
+#player-home{grid-column:1/-1;width:100%;box-sizing:border-box;min-height:100vh;background:linear-gradient(180deg,#C8102E 0,#C8102E 190px,var(--bg) 190px)}
+#player-home .ph-wrap{width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:20px 16px 40px}
+#player-home .ph-top{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:22px}
+#player-home .ph-brand{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+#player-home .ph-out{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer}
+#player-home .ph-out:hover{background:rgba(255,255,255,.28)}
+#player-home .ph-hero{background:var(--surface);border-radius:18px;box-shadow:0 8px 30px rgba(20,20,40,.12);padding:26px 22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+#player-home .ph-av{width:104px;height:104px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 0 0 3px #C8102E;flex:none;background:#eee;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#C8102E}
+#player-home .ph-name{font-size:26px;font-weight:800;line-height:1.1;color:var(--text)}
+#player-home .ph-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#player-home .ph-chip{background:var(--accent-perf-light);color:#C8102E;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+#player-home .ph-sec{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:6px 22px 10px;margin-top:16px}
+#player-home .ph-sec h3{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#C8102E;margin:16px 0 4px}
+#player-home .ph-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+#player-home .ph-row:last-child{border-bottom:0}
+#player-home .ph-row span:first-child{color:var(--muted)}
+#player-home .ph-row span:last-child{font-weight:600;text-align:right;word-break:break-word}
+#player-home .ph-foot{text-align:center;font-size:11px;color:var(--muted);margin-top:26px}
+@media(max-width:520px){#player-home .ph-hero{flex-direction:column;text-align:center}#player-home .ph-chips{justify-content:center}}
+</style>
+<div id="player-home" class="hidden">
+  <div class="ph-wrap">
+    <div class="ph-top">
+      <div class="ph-brand">A.C. Carpi · Performance Hub</div>
+      <button class="ph-out" id="pl-signout-btn">Esci</button>
     </div>
-    <div id="player-card" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px"></div>
-    <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:16px">Performance Hub · Graziano Araldi · Tutti i diritti riservati</div>
+    <div id="player-card"></div>
+    <div class="ph-foot">Performance Hub · Graziano Araldi · Tutti i diritti riservati</div>
   </div>
 </div>
 
@@ -2521,11 +2542,11 @@ async function playerLogin(){
   loginErr.textContent = '';
   const u = (document.getElementById('pl-user').value||'').trim().toLowerCase().replace(/\s+/g,'');
   const pw = document.getElementById('pl-pass').value||'';
-  if(!u || !pw){ loginErr.textContent = 'Enter username and password.'; return; }
+  if(!u || !pw){ loginErr.textContent = 'Inserisci username e password.'; return; }
   try{
     await signInWithEmailAndPassword(auth, u + '@' + PLAYER_DOMAIN, pw);
   }catch(e){
-    loginErr.textContent = (e.code==='auth/network-request-failed') ? 'Network error, try again.' : 'Wrong username or password.';
+    loginErr.textContent = (e.code==='auth/network-request-failed') ? 'Errore di rete, riprova.' : 'Username o password errati.';
   }
 }
 document.getElementById('pl-signin-btn').addEventListener('click', playerLogin);
@@ -2539,26 +2560,29 @@ async function showPlayerHome(user){
   appRoot.classList.add('hidden');
   playerHome.classList.remove('hidden');
   const card = document.getElementById('player-card');
-  card.innerHTML = '<div style="color:var(--muted);text-align:center">Loading…</div>';
+  card.innerHTML = '<div style="color:var(--muted);text-align:center">Caricamento…</div>';
   try{
     const username = (user.email||'').split('@')[0];
     const acc = await getDoc(doc(db,'playerAccess',username));
-    if(!acc.exists()){ card.innerHTML = '<div style="text-align:center">Your account is not linked to a profile yet. Please contact the staff.</div>'; return; }
+    if(!acc.exists()){ card.innerHTML = '<div style="text-align:center">Account non ancora collegato a una scheda. Contatta lo staff.</div>'; return; }
     const snap = await getDoc(doc(db,'players',String(acc.data().playerId)));
-    if(!snap.exists()){ card.innerHTML = '<div style="text-align:center">Profile not found. Please contact the staff.</div>'; return; }
+    if(!snap.exists()){ card.innerHTML = '<div style="text-align:center">Scheda non trovata. Contatta lo staff.</div>'; return; }
     const p = snap.data();
-    const d = p.dataNascita ? new Date(p.dataNascita+'T00:00:00').toLocaleDateString('it-IT') : '';
-    const rows = [
-      ['First name',p.nome],['Last name',p.cognome],['Date of birth',d],['Gender',p.sesso],
-      ['Tax code',p.codiceFiscale],['Phone',p.telefono],['Email',p.email],['Address',p.indirizzo],
-      ['Sport',p.sport],['Role',p.ruolo]
-    ];
-    const photo = p.foto ? `<img src="${plEsc(p.foto)}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 14px;border:3px solid #C8102E">` : '';
-    card.innerHTML = photo + `<div style="text-align:center;font-size:20px;font-weight:800;margin-bottom:18px">${plEsc(p.nome)} ${plEsc(p.cognome)}</div>` +
-      rows.map(([l,v])=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px"><span style="color:var(--muted)">${l}</span><span style="font-weight:600;text-align:right">${plEsc(v)||'—'}</span></div>`).join('');
+    const fmt = v => v ? new Date(v+'T00:00:00').toLocaleDateString('it-IT',{day:'2-digit',month:'long',year:'numeric'}) : '';
+    let eta=''; if(p.dataNascita){ const b=new Date(p.dataNascita+'T00:00:00'),n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; if(a>0&&a<100) eta=a+' anni'; }
+    const sesso = {M:'Maschio',F:'Femmina'}[p.sesso]||p.sesso;
+    const ini = ((p.nome||'?')[0]+(p.cognome||'')[0]).toUpperCase();
+    const av = p.foto ? `<img class="ph-av" src="${plEsc(p.foto)}" alt="">` : `<div class="ph-av">${plEsc(ini)}</div>`;
+    const chips = [p.ruolo,p.sport,eta].filter(Boolean).map(c=>`<span class="ph-chip">${plEsc(c)}</span>`).join('');
+    const sec = (title,rows)=>`<div class="ph-sec"><h3>${title}</h3>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</div>';
+    card.innerHTML =
+      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div></div></div>` +
+      sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
+      sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
+      sec('Sport',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello]]);
   }catch(e){
     console.error(e);
-    card.innerHTML = '<div style="text-align:center">Unable to load your profile. Please contact the staff.</div>';
+    card.innerHTML = '<div style="text-align:center">Impossibile caricare la scheda. Contatta lo staff.</div>';
   }
 }
 
