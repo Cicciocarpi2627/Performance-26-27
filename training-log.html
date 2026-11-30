@@ -397,6 +397,12 @@
     #printArea .pr-row{display:flex; gap:24px; margin-bottom:10px; font-size:13px;}
     #printArea .pr-label{font-weight:700; text-transform:uppercase; font-size:10px; letter-spacing:.05em; color:#726d68; margin-bottom:2px;}
     #printArea .pr-block{margin-bottom:14px;}
+    #printArea.inj-report{font-size:14px; line-height:1.5;}
+    #printArea.inj-report h2{font-size:20px;}
+    #printArea.inj-report .pr-sub{font-size:14px;}
+    #printArea.inj-report .pr-label{font-size:14px;}
+    #printArea.inj-report .pr-block, #printArea.inj-report .pr-row{font-size:14px;}
+    #printArea.inj-report .pr-block-title{font-size:16px;}
     #printArea .pr-block-title{font-family:'Montserrat',sans-serif; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px; border-bottom:1px solid #ddd; padding-bottom:4px;}
   }
 </style>
@@ -572,6 +578,7 @@
     </div>
     <div class="modal-foot">
       <button class="btn btn-del" id="deleteBtn" style="display:none;">Delete</button>
+      <button class="btn btn-cancel" id="copyBtn" style="display:none;">Copy</button>
       <div style="display:flex; gap:10px; margin-left:auto;">
         <button class="btn btn-cancel" id="printBtn">Print</button>
         <button class="btn btn-cancel" id="cancelBtn">Cancel</button>
@@ -849,6 +856,7 @@
       const e = entries.find(x=>x.id===id);
       modalTitle.textContent = 'Edit Session';
       deleteBtn.style.display='inline-block';
+      document.getElementById('copyBtn').style.display='inline-block';
       fEl('date').value = e.date;
       currentSession = e.session;
       currentType = e.dtype || 'training';
@@ -860,6 +868,7 @@
     } else {
       modalTitle.textContent = 'New Session';
       deleteBtn.style.display='none';
+      document.getElementById('copyBtn').style.display='none';
       fIds.forEach(id=>{ if(id!=='date') fEl(id).value=''; });
       fEl('date').value = presetDate || toISO(new Date());
       currentSession = 'AM';
@@ -908,6 +917,14 @@
   document.getElementById('closeModal').addEventListener('click', closeModal);
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
 
+  // "Copy": duplicates the open session as a brand-new one (the original stays untouched until you press Save).
+  document.getElementById('copyBtn').addEventListener('click', ()=>{
+    editingId = null;
+    modalTitle.textContent = 'New Session (copy)';
+    deleteBtn.style.display='none';
+    document.getElementById('copyBtn').style.display='none';
+  });
+
   document.getElementById('printBtn').addEventListener('click', ()=>{
     const val = id => document.getElementById(id).value;
     const dateTxt = fmtDate(val('f_date'));
@@ -920,6 +937,7 @@
     html += `<div class="pr-block-title">Conditioning</div>`;
     ['f_c1','f_c2','f_c3','f_c4'].forEach((id,i)=>{ html += `<div class="pr-row"><div class="pr-label">Drill ${i+1}</div></div><div style="margin-bottom:6px;">${val(id)||'—'}</div>`; });
     html += `<div class="pr-block-title">Notes</div><div>${(val('f_notes')||'—').replace(/\n/g,'<br>')}</div>`;
+    document.getElementById('printArea').className = '';
     document.getElementById('printArea').innerHTML = html;
     window.print();
   });
@@ -1196,6 +1214,7 @@
     html += `<div class="pr-block"><div class="pr-label">Injury Type</div>${val('i_type')||'—'}</div>`;
     html += `<div class="pr-block-title">Program</div><div>${(val('i_program')||'—').replace(/\n/g,'<br>')}</div>`;
     html += `<div class="pr-block-title">Notes</div><div>${(val('i_notes')||'—').replace(/\n/g,'<br>')}</div>`;
+    document.getElementById('printArea').className = 'inj-report';
     document.getElementById('printArea').innerHTML = html;
     window.print();
   });
