@@ -532,6 +532,7 @@
           <label>Distance from next match</label>
           <div class="md-grid" id="mdGrid"></div>
           <div class="md-hint">MD-0 = match day itself … MD-1 = day before the match … MD-8 = eight days out.</div>
+          <div class="md-hint" id="mdSuggest" style="color:var(--red);"></div>
         </div>
       </div>
 
@@ -720,9 +721,40 @@
     return nd;
   }
 
+  // ---------- MD automatico ----------
+  // Il giorno partita si deduce da: (a) le sessioni di tipo Match Day, (b) gli MD inseriti a mano
+  // (una sessione MD-3 del 12/08 implica partita il 15/08). Le sessioni senza MD manuale
+  // prendono la distanza dalla prossima partita (0..8 giorni): MD-4, MD-3, ...
+  function addDaysISO(iso, n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return toISO(d); }
+  function diffDays(a, b){ return Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/86400000); }
+  function hasManualMd(e){ return e.md!=null && e.md!=='' && !isNaN(Number(e.md)); }
+  function matchDates(){
+    const s = new Set();
+    entries.forEach(e=>{
+      if(e.dtype==='match') s.add(e.date);
+      else if(hasManualMd(e)) s.add(addDaysISO(e.date, Number(e.md)));
+    });
+    return [...s].sort();
+  }
+  // {md, match} = distanza dalla prossima partita nota entro 8 giorni, altrimenti null
+  function derivedMd(date){
+    for(const m of matchDates()){
+      const d = diffDays(date, m);
+      if(d>=0 && d<=8) return { md:d, match:m };
+    }
+    return null;
+  }
+  // MD effettivo di una sessione: manuale se presente, altrimenti dedotto
+  function effMd(e){
+    if(e.dtype==='match') return { md:0, auto:false };
+    if(hasManualMd(e)) return { md:Number(e.md), auto:false };
+    const d = derivedMd(e.date);
+    return d ? { md:d.md, auto:true } : null;
+  }
   function typeLabel(e){
     if(e.dtype==='match') return 'MD';
-    return e.md ? `MD-${e.md}` : 'Training';
+    const m = effMd(e);
+    return m ? `MD-${m.md}` : 'Training';
   }
 
   // ---------- Rendering ----------
@@ -786,7 +818,7 @@
       <div class="sc-top">
         <span class="badge ${e.session.toLowerCase()}">${e.session==='AM'?'Morning':'Afternoon'}</span>
         <span class="badge ${isMatch?'type-match':'type-training'}">${isMatch?'Match Day':'Training'}</span>
-        ${(!isMatch && e.md) ? `<span class="badge md">MD-${e.md}</span>` : ''}
+        ${(!isMatch && effMd(e)) ? (()=>{ const m=effMd(e); return `<span class="badge md"${m.auto?' style="opacity:.65;font-style:italic;" title="MD dedotto dalla data della partita"':''}>MD-${m.md}</span>`; })() : ''}
       </div>
       <div class="fill-row">${techDots}${condDots}</div>
       ${e.notes ? `<div class="sc-note">${escapeHtml(e.notes)}</div>` : ''}
@@ -851,6 +883,7 @@
   let currentSession = 'AM';
   let currentType = 'training';
   let currentMd = null;
+  let mdTouched = false; // true se l'MD e' stato scelto a mano (non suggerito)
 
   // build MD-0 .. MD-8 buttons (MD-0 = match day itself)
   for(let i=0;i<=8;i++){
@@ -858,17 +891,32 @@
     b.type='button';
     b.textContent = `MD-${i}`;
     b.dataset.val = i;
-    b.addEventListener('click', ()=>{ currentMd = i; updateMdButtons(); });
+    b.addEventListener('click', ()=>{ currentMd = i; mdTouched = true; updateMdButtons(); });
     mdGrid.appendChild(b);
   }
   function updateMdButtons(){
     mdGrid.querySelectorAll('button').forEach(b=>{
       b.classList.toggle('sel', Number(b.dataset.val)===currentMd);
     });
+    const hint = document.getElementById('mdSuggest');
+    if(hint){
+      const d = derivedMd(fEl('date').value);
+      hint.textContent = (!mdTouched && d && d.md===currentMd)
+        ? `Suggerito: MD-${d.md} (partita del ${fmtDate(d.match)}). Cliccane un altro per cambiarlo.`
+        : '';
+    }
+  }
+  // Suggerimento automatico dell'MD finche' non lo scegli a mano
+  function suggestMd(){
+    if(currentType!=='training' || mdTouched) return;
+    const d = derivedMd(fEl('date').value);
+    currentMd = d ? d.md : null;
+    updateMdButtons();
   }
 
   const fIds = ['date','wu1','wu2','t1','t2','t3','t4','c1','c2','c3','c4','notes'];
   function fEl(id){ return document.getElementById('f_'+id); }
+  document.getElementById('f_date').addEventListener('change', ()=>{ suggestMd(); });
 
   function openModal(id, presetDate){
     editingId = id;
@@ -880,7 +928,8 @@
       fEl('date').value = e.date;
       currentSession = e.session;
       currentType = e.dtype || 'training';
-      currentMd = e.md || null;
+      currentMd = hasManualMd(e) ? Number(e.md) : null;
+      mdTouched = hasManualMd(e);
       fEl('wu1').value = e.wu1||''; fEl('wu2').value = e.wu2||'';
       fEl('t1').value=e.t1||''; fEl('t2').value=e.t2||''; fEl('t3').value=e.t3||''; fEl('t4').value=e.t4||'';
       fEl('c1').value=e.c1||''; fEl('c2').value=e.c2||''; fEl('c3').value=e.c3||''; fEl('c4').value=e.c4||'';
@@ -894,7 +943,9 @@
       currentSession = 'AM';
       currentType = 'training';
       currentMd = null;
+      mdTouched = false;
     }
+    if(!mdTouched && currentType==='training'){ const dd = derivedMd(fEl('date').value); if(dd) currentMd = dd.md; }
     updateSessionButtons();
     updateTypeButtons();
     updateMdButtons();
