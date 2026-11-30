@@ -668,6 +668,20 @@
   let editingId = null;
   let editingInjuryId = null;
 
+  // Collegamento dalla GPS dashboard: training-log.html?date=2026-08-15&s=PM
+  // apre la settimana di quella data e, se esiste la sessione, la apre in Edit.
+  let pendingOpen = null;
+  try{
+    const qp = new URLSearchParams(location.search);
+    const qd = qp.get('date');
+    if(qd && /^\d{4}-\d{2}-\d{2}$/.test(qd)){
+      anchorDate = new Date(qd+'T12:00:00');
+      view = 'week';
+      const qs = qp.get('s');
+      pendingOpen = { date: qd, session: (qs==='AM'||qs==='PM') ? qs : null };
+    }
+  }catch(e){}
+
   // Bridge to the Firebase module script at the bottom of the page.
   // The cloud listener calls setEntries()/setInjuries() every time Firestore data changes,
   // on ANY device signed in — that's what keeps everything in sync.
@@ -675,6 +689,11 @@
     setEntries(newEntries){
       entries = newEntries;
       render();
+      if(pendingOpen){
+        const m = entries.filter(e=>e.date===pendingOpen.date && (!pendingOpen.session || e.session===pendingOpen.session));
+        pendingOpen = null;
+        if(m.length===1) openModal(m[0].id);
+      }
     },
     setInjuries(newInjuries){
       injuries = newInjuries;
