@@ -2574,12 +2574,23 @@ async function showPlayerHome(user){
     const ini = ((p.nome||'?')[0]+(p.cognome||'')[0]).toUpperCase();
     const av = p.foto ? `<img class="ph-av" src="${plEsc(p.foto)}" alt="">` : `<div class="ph-av">${plEsc(ini)}</div>`;
     const chips = [p.ruolo,p.sport,eta].filter(Boolean).map(c=>`<span class="ph-chip">${plEsc(c)}</span>`).join('');
+    const fd = v => new Date(v+'T00:00:00').toLocaleDateString('it-IT');
+    const txt = (title,v)=> v ? `<div class="ph-sec"><h3>${title}</h3><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></div>` : '';
     const sec = (title,rows)=>`<div class="ph-sec"><h3>${title}</h3>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</div>';
     card.innerHTML =
       `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div></div></div>` +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
       sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
-      sec('Sport',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello]]);
+      sec('Sport e professione',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello],['Professione',p.professione]]) +
+      ((p.antroMisure&&p.antroMisure.length) ? sec('Sessioni antropometriche', p.antroMisure.map(m=>[m.date?new Date(m.date+'T00:00:00').toLocaleDateString('it-IT'):'—', `${m.peso||'—'} kg · ${m.altezza||'—'} m · BMI ${m.bmi||'—'}`])) : '') +
+      ((p.antroTest&&p.antroTest.length) ? sec('Sessioni di test', p.antroTest.map(x=>{
+        const pr=[[x.value,x.unit],[x.value2,x.unit2],[x.value3,x.unit3]].filter(([v])=>v);
+        return [`${x.test||'—'} (${x.date?new Date(x.date+'T00:00:00').toLocaleDateString('it-IT'):'—'})`, pr.length?pr.map(([v,u])=>`${v} ${u||''}`.trim()).join(' · '):'—'];
+      })) : '') +
+      ((p.infortuni&&p.infortuni.length) ? sec('Infortuni', p.infortuni.map(i=>[`${i.infortunio||'—'} (${i.dataInizio?fd(i.dataInizio):'—'} → ${i.dataFine?fd(i.dataFine):'—'})`, `${i.durata||'—'} giorni`])) : '') +
+      txt('Obiettivi',p.obiettivi) + txt('Storia sportiva',p.anamnesi) + txt('Note cliniche',p.note) +
+      ((p.allegati&&p.allegati.length) ? `<div class="ph-sec"><h3>Allegati (${p.allegati.length})</h3>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</div>' : '') +
+      ((p.links&&p.links.filter(l=>l).length) ? `<div class="ph-sec"><h3>Link</h3>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</div>' : '');
   }catch(e){
     console.error(e);
     card.innerHTML = '<div style="text-align:center">Impossibile caricare la scheda. Contatta lo staff.</div>';
