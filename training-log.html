@@ -362,6 +362,15 @@
     font-family:'Montserrat',sans-serif; letter-spacing:.06em; text-transform:uppercase; font-size:13px;
     padding:10px 20px; border-radius:var(--radius); cursor:pointer; border:1px solid var(--line);
   }
+  /* Tasti in basso delle finestre Edit: tutti della stessa dimensione, in un'unica fila */
+  #overlay .modal, #injuryOverlay .modal{max-width:720px;}
+  #overlay .modal-foot, #injuryOverlay .modal-foot{gap:8px;}
+  #overlay .modal-foot > div, #injuryOverlay .modal-foot > div{display:contents !important;}
+  #overlay .modal-foot .btn, #injuryOverlay .modal-foot .btn{
+    flex:1 1 0; min-width:0; height:42px; padding:0 6px; font-size:12px; letter-spacing:.04em;
+    white-space:nowrap; text-align:center; display:inline-flex; align-items:center; justify-content:center;
+  }
+  #overlay .modal-foot .btn-save, #injuryOverlay .modal-foot .btn-save{border:1px solid var(--red);}
   .btn-save{background:var(--red); color:#fff; border:none; font-weight:600;}
   .btn-save:hover{background:var(--red-dark);}
   .btn-del{background:transparent; color:var(--danger); border:1px solid var(--danger);}
@@ -471,11 +480,6 @@
     </div>
     <div id="user-badge"></div>
   </header>
-
-  <div class="page-toggle">
-    <button id="pageBtnLog" class="active">Training Log</button>
-    <button id="pageBtnInjury">Injury</button>
-  </div>
 
   <div id="pageTrainingLog">
   <div class="controls">
@@ -1194,13 +1198,14 @@
   });
 
   // ---------- Page toggle (Training Log / Injury) ----------
-  document.getElementById('pageBtnLog').addEventListener('click', ()=>{
+  // (i due tasti Training Log / Injury sono stati rimossi: tutto e' nel calendario unico)
+  document.getElementById('pageBtnLog')?.addEventListener('click', ()=>{
     document.getElementById('pageBtnLog').classList.add('active');
     document.getElementById('pageBtnInjury').classList.remove('active');
     document.getElementById('pageTrainingLog').style.display='';
     document.getElementById('pageInjury').style.display='none';
   });
-  document.getElementById('pageBtnInjury').addEventListener('click', ()=>{
+  document.getElementById('pageBtnInjury')?.addEventListener('click', ()=>{
     document.getElementById('pageBtnInjury').classList.add('active');
     document.getElementById('pageBtnLog').classList.remove('active');
     document.getElementById('pageTrainingLog').style.display='none';
