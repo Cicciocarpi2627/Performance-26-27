@@ -203,6 +203,15 @@
   .day-head .dow{font-family:'Montserrat',sans-serif; font-size:11px; letter-spacing:.1em; color:var(--text-faint); text-transform:uppercase;}
   .day-head .dnum{font-family:'Montserrat',sans-serif; font-size:20px; font-weight:600; color:var(--ink);}
   .day-col.is-today .dnum{color:var(--red);}
+  .day-head .head-r{display:flex; align-items:baseline; gap:8px;}
+  .day-md{
+    font-family:'Montserrat',sans-serif; font-size:12px; font-weight:800; letter-spacing:.06em;
+    padding:3px 8px; border-radius:4px; border:1px solid var(--red); color:var(--red); background:var(--red-light);
+    align-self:center; white-space:nowrap;
+  }
+  .day-md.is-match{background:var(--red); color:#fff;}
+  .day-md.auto{border-style:dashed;}
+  .mc-num .day-md{font-size:10px; padding:1px 5px; margin-left:6px; vertical-align:middle;}
   .day-body{flex:1; padding:8px; display:flex; flex-direction:column; gap:6px;}
   .session-chip{
     background:var(--surface-2); border:1px solid var(--line); border-radius:var(--radius);
@@ -751,6 +760,20 @@
     const d = derivedMd(e.date);
     return d ? { md:d.md, auto:true } : null;
   }
+  // Etichetta MD del giorno (anche senza sessioni): partita = 'MD', altrimenti 'MD-n' (manuale o dedotto)
+  function dayMd(iso){
+    const day = entries.filter(e=>e.date===iso);
+    if(day.some(e=>e.dtype==='match')) return { txt:'MD', match:true, auto:false };
+    const man = day.find(hasManualMd);
+    if(man) return { txt: Number(man.md)===0 ? 'MD' : 'MD-'+Number(man.md), match:Number(man.md)===0, auto:false };
+    const d = derivedMd(iso);
+    return d ? { txt: d.md===0 ? 'MD' : 'MD-'+d.md, match:d.md===0, auto:true } : null;
+  }
+  function dayMdPill(iso){
+    const m = dayMd(iso);
+    if(!m) return '';
+    return `<span class="day-md${m.match?' is-match':''}${m.auto?' auto':''}"${m.auto?' title="MD dedotto dalla data della partita"':''}>${m.txt}</span>`;
+  }
   function typeLabel(e){
     if(e.dtype==='match') return 'MD';
     const m = effMd(e);
@@ -791,7 +814,7 @@
       col.innerHTML = `
         <div class="day-head">
           <span class="dow">${DOW[i]}</span>
-          <span class="dnum">${d.getDate()}</span>
+          <span class="head-r">${dayMdPill(iso)}<span class="dnum">${d.getDate()}</span></span>
         </div>
         <div class="day-body">
           ${chipsHtml}
@@ -854,7 +877,7 @@
         const isMatch = e.dtype==='match';
         return `<div class="mc-tag ${isMatch?'match':''}"><i class="${e.session.toLowerCase()}"></i>${e.session} · ${typeLabel(e)}</div>`;
       }).join('');
-      cell.innerHTML = `<div class="mc-num">${d.getDate()}</div><div class="mc-sessions">${tags}</div>`;
+      cell.innerHTML = `<div class="mc-num">${d.getDate()}${dayMdPill(iso)}</div><div class="mc-sessions">${tags}</div>`;
       cell.addEventListener('click', ()=>{
         anchorDate = d;
         view='week';
