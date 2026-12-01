@@ -26,7 +26,7 @@ jobs:
           python-version: '3.11'
 
       - name: Installa dipendenze
-        run: pip install pandas openpyxl gdown
+        run: pip install pandas openpyxl gdown firebase-admin
 
       - name: Scarica XLSX GPS da Google Drive
         run: gdown "https://drive.google.com/uc?id=1SSV6-NX8giie-vmdidY-Qd0E-UF24Pgn" -O dati.xlsx
@@ -36,6 +36,12 @@ jobs:
 
       - name: Aggiorna team-public.html
         run: python genera_html.py dati.xlsx team-public.html
+
+      - name: Carica dati GPS su Firestore (area giocatore)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python carica_gps_firestore.py dati.xlsx
+        continue-on-error: true
 
       - name: Scarica XLSX Strength da Google Sheets
         run: wget -q "https://docs.google.com/spreadsheets/d/1TO1EJFeqRD4wlL3_mgxZ6auQ78kx44ox/export?format=xlsx" -O dati_forza.xlsx
