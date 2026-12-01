@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in [
+        'grazianoaraldi@gmail.com',
+        'vitobarberio90@gmail.com'
+      ];
+    }
+    function isStaff() {
+      return isAdmin() || (request.auth != null && request.auth.token.email in [
+        's.cassani7@gmail.com',
+        'davide.godi2@gmail.com',
+        'luca.lucamalaguti@gmail.com',
+        'colaandres37@gmail.com',
+        'filippo.ceglia@libero.it',
+        'antonio.ciaccia970@gmail.com',
+        'alessandro.miramari@outlook.it'
+      ]);
+    }
+    function isPlayer() {
+      return request.auth != null && request.auth.token.email.matches('.*@carpi-players[.]app');
+    }
+    function pseudo() { return request.auth.token.email.split('@')[0]; }
+    function myId() {
+      return get(/databases/$(database)/documents/playerAccess/$(pseudo())).data.playerId;
+    }
+
+    match /playerAccess/{u} {
+      allow read, write: if isAdmin();
+      allow get: if isPlayer() && u == pseudo();
+    }
+    match /players/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+      allow get: if isPlayer() && myId() == id;
+    }
+
+    // Dati GPS per l'area giocatore (scritti dal workflow con la chiave di servizio):
+    // il giocatore legge solo il proprio documento e la media squadra ("team").
+    match /gpsData/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+      allow get: if isPlayer() && (id == 'team' || id == myId());
+    }
+
+    // Dati completi per le dashboard GPS/Strength: SOLO i due admin (scrive il workflow)
+    match /gpsFull/{id}      { allow read: if isAdmin(); allow write: if false; }
+    match /strengthFull/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    match /schede/{id}   { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /gruppi/{id}   { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /folders/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /training-log-entries/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /training-log-injuries/{id} { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /shared/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+  }
+}

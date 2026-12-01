@@ -1,7 +1,7 @@
 // A.C. Carpi — Service Worker
 // Bump this version string whenever you update any cached file,
 // otherwise users will keep seeing the old cached version.
-const CACHE_NAME = 'ac-carpi-v4';
+const CACHE_NAME = 'ac-carpi-v5';
 
 const APP_SHELL = [
   './',

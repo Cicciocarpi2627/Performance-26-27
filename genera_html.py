@@ -111,4 +111,7 @@ if __name__ == "__main__":
     xlsx_path = sys.argv[1]
     html_path = sys.argv[2]
     recs = build_records(xlsx_path)
+    if "--team-only" in sys.argv:
+        # pagina pubblica: solo la media squadra, nessun dato individuale
+        recs = [r for r in recs if r.get("PLAYER") == "Team AVG"]
     update_html(html_path, recs)

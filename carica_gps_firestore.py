@@ -6,7 +6,7 @@ Uso (nel workflow):  python carica_gps_firestore.py dati.xlsx
 Chiave: variabile d'ambiente FIREBASE_SERVICE_ACCOUNT (JSON, dai Secrets di GitHub).
 Scrive solo i documenti cambiati. Non stampa mai la chiave.
 """
-import sys, os, json, hashlib, unicodedata, datetime
+import sys, os, json, hashlib, unicodedata, datetime, gzip, base64
 import firebase_admin
 from firebase_admin import credentials, firestore
 from genera_html import build_records
@@ -18,12 +18,37 @@ def norm(s):
 def real(r):
     return r.get("MIN") is not None or r.get("D") is not None or r.get("TL") is not None
 
-def main(xlsx):
+def upload_full(db, coll, records):
+    """Dati completi per le dashboard staff: JSON compresso (gzip+base64) in blocchi. Leggibile solo dagli admin."""
+    js = json.dumps(records, ensure_ascii=False, separators=(",", ":"))
+    b64 = base64.b64encode(gzip.compress(js.encode(), 9)).decode()
+    h = hashlib.sha1(b64.encode()).hexdigest()
+    meta = db.collection(coll).document("_meta")
+    cur = meta.get()
+    if cur.exists and (cur.to_dict() or {}).get("hash") == h:
+        print(f"{coll}: invariato"); return
+    size = 700_000
+    parts = [b64[i:i+size] for i in range(0, len(b64), size)] or [""]
+    ids = []
+    for i, part in enumerate(parts):
+        did = f"p{i:03d}"; ids.append(did)
+        db.collection(coll).document(did).set({"b64": part})
+    for d in db.collection(coll).stream():
+        if d.id.startswith("p") and d.id not in ids:
+            d.reference.delete()
+    meta.set({"hash": h, "chunks": len(parts), "rows": len(records),
+              "updated": datetime.datetime.now(datetime.timezone.utc).isoformat()})
+    print(f"{coll}: scritti {len(parts)} blocchi, {len(records)} righe")
+
+def init_db():
     key = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
     if not key:
         sys.exit("ERRORE: secret FIREBASE_SERVICE_ACCOUNT mancante.")
     firebase_admin.initialize_app(credentials.Certificate(json.loads(key)))
-    db = firestore.client()
+    return firestore.client()
+
+def main(xlsx):
+    db = init_db()
 
     # cognome -> id scheda
     by_surname = {}
@@ -31,7 +56,9 @@ def main(xlsx):
         p = d.to_dict() or {}
         by_surname.setdefault(norm(p.get("cognome")), []).append(d.id)
 
-    rows = [r for r in build_records(xlsx) if real(r)]
+    all_rows = build_records(xlsx)
+    upload_full(db, "gpsFull", all_rows)   # dashboard staff (solo admin)
+    rows = [r for r in all_rows if real(r)]
     groups = {}
     for r in rows:
         groups.setdefault(r.get("PLAYER"), []).append(r)
