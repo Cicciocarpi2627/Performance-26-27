@@ -352,11 +352,16 @@ textarea.inp{resize:vertical;min-height:65px}
 #player-home .ph-out{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer}
 #player-home .ph-out:hover{background:rgba(255,255,255,.28)}
 #player-home .ph-hero{background:var(--surface);border-radius:18px;box-shadow:0 8px 30px rgba(20,20,40,.12);padding:26px 22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-#player-home .ph-av{width:104px;height:104px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 0 0 3px #C8102E;flex:none;background:#eee;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#C8102E}
+#player-home .ph-av{width:104px;height:104px;border-radius:10px;object-fit:cover;border:2px solid #C8102E;flex:none;background:#eee;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#C8102E}
 #player-home .ph-name{font-size:26px;font-weight:800;line-height:1.1;color:var(--text)}
 #player-home .ph-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #player-home .ph-chip{background:var(--accent-perf-light);color:#C8102E;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
 #player-home .ph-sec{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:6px 22px 10px;margin-top:16px}
+#player-home .ph-sec summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#C8102E;padding:16px 0}
+#player-home .ph-sec summary::-webkit-details-marker{display:none}
+#player-home .ph-sec summary::after{content:'+';font-size:20px;font-weight:600;line-height:1}
+#player-home .ph-sec[open] summary::after{content:'−'}
+#player-home .ph-sec[open] summary{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:2px}
 #player-home .ph-sec h3{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#C8102E;margin:16px 0 4px}
 #player-home .ph-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
 #player-home .ph-row:last-child{border-bottom:0}
@@ -2591,8 +2596,8 @@ async function showPlayerHome(user){
     const av = p.foto ? `<img class="ph-av" src="${plEsc(p.foto)}" alt="">` : `<div class="ph-av">${plEsc(ini)}</div>`;
     const chips = [p.ruolo,p.sport,eta].filter(Boolean).map(c=>`<span class="ph-chip">${plEsc(c)}</span>`).join('');
     const fd = v => new Date(v+'T00:00:00').toLocaleDateString('it-IT');
-    const txt = (title,v)=> v ? `<div class="ph-sec"><h3>${title}</h3><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></div>` : '';
-    const sec = (title,rows)=>`<div class="ph-sec"><h3>${title}</h3>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</div>';
+    const txt = (title,v)=> v ? `<details class="ph-sec"><summary>${title}</summary><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></details>` : '';
+    const sec = (title,rows)=>`<details class="ph-sec"><summary>${title}</summary>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</details>';
     card.innerHTML =
       `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div>' +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
@@ -2605,8 +2610,8 @@ async function showPlayerHome(user){
       })) : '') +
       ((p.infortuni&&p.infortuni.length) ? sec('Infortuni', p.infortuni.map(i=>[`${i.infortunio||'—'} (${i.dataInizio?fd(i.dataInizio):'—'} → ${i.dataFine?fd(i.dataFine):'—'})`, `${i.durata||'—'} giorni`])) : '') +
       txt('Obiettivi',p.obiettivi) + txt('Storia sportiva',p.anamnesi) + txt('Note cliniche',p.note) +
-      ((p.allegati&&p.allegati.length) ? `<div class="ph-sec"><h3>Allegati (${p.allegati.length})</h3>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</div>' : '') +
-      ((p.links&&p.links.filter(l=>l).length) ? `<div class="ph-sec"><h3>Link</h3>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</div>' : '');
+      ((p.allegati&&p.allegati.length) ? `<details class="ph-sec"><summary>Allegati (${p.allegati.length})</summary>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</details>' : '') +
+      ((p.links&&p.links.filter(l=>l).length) ? `<details class="ph-sec"><summary>Link</summary>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</details>' : '');
     loadPlayerGps(String(acc.data().playerId));
   }catch(e){
     console.error(e);
@@ -2640,12 +2645,12 @@ async function loadPlayerGps(pid){
   if(!list.length) return;
   const tmap={}; gpsTeam.forEach(r=>tmap[key(r)]=r);
   const opts=list.map(r=>{const t=tmap[key(r)];return `<option value="${key(r)}">${gpsDate(r.DATA).slice(0,5)}${r['AM/PM']?' '+r['AM/PM']:''} · ${GPS_TYPE[t['SESSION TYPE']]||'Seduta'}${t['NEXT MD']!=null?' · '+gpsMd(t['NEXT MD']):''}</option>`}).join('');
-  box.innerHTML=`<div class="ph-sec ph-rep"><h3>I miei report</h3>
+  box.innerHTML=`<details class="ph-sec ph-rep"><summary>I miei report</summary>
     <div class="ph-bar"><select id="gps-sel">${opts}</select></div>
     <div class="ph-bar"><button id="gps-abs" class="on">Valori assoluti</button><button id="gps-pct">% sul volume</button>
       <button id="gps-pdf">Scarica PDF</button><button id="gps-print">Stampa</button></div>
     <div id="gps-msg" style="font-size:12px;color:var(--muted);min-height:16px"></div>
-    <div id="gps-out" style="overflow-x:auto"></div></div>`;
+    <div id="gps-out" style="overflow-x:auto"></div></details>`;
   document.getElementById('gps-sel').addEventListener('change',gpsRender);
   document.getElementById('gps-abs').addEventListener('click',()=>{gpsPct=false;gpsToggle();});
   document.getElementById('gps-pct').addEventListener('click',()=>{gpsPct=true;gpsToggle();});
