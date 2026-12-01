@@ -50,23 +50,26 @@ def init_db():
 def main(xlsx):
     db = init_db()
 
-    # cognome -> id scheda
-    by_surname = {}
-    for d in db.collection("players").stream():
-        p = d.to_dict() or {}
-        by_surname.setdefault(norm(p.get("cognome")), []).append(d.id)
-
     all_rows = build_records(xlsx)
     upload_full(db, "gpsFull", all_rows)   # dashboard staff (solo admin)
     rows = [r for r in all_rows if real(r)]
     groups = {}
     for r in rows:
         groups.setdefault(r.get("PLAYER"), []).append(r)
+    team = groups.pop("Team AVG", None)
+    upload_player_docs(db, "gpsData", groups, team)
+
+def upload_player_docs(db, coll, groups, team_rows):
+    """<coll>/team = righe media squadra; <coll>/<playerId> = righe del giocatore (collegato per cognome)."""
+    by_surname = {}
+    for d in db.collection("players").stream():
+        p = d.to_dict() or {}
+        by_surname.setdefault(norm(p.get("cognome")), []).append(d.id)
 
     def put(doc_id, payload_rows, label):
         js = json.dumps(payload_rows, ensure_ascii=False, separators=(",", ":"))
         h = hashlib.sha1(js.encode()).hexdigest()
-        ref = db.collection("gpsData").document(doc_id)
+        ref = db.collection(coll).document(doc_id)
         cur = ref.get()
         if cur.exists and (cur.to_dict() or {}).get("hash") == h:
             return False
@@ -75,8 +78,8 @@ def main(xlsx):
         return True
 
     n_w = 0
-    if "Team AVG" in groups:
-        n_w += put("team", groups.pop("Team AVG"), "Team AVG")
+    if team_rows:
+        n_w += put("team", team_rows, "Team AVG")
     missing, ambiguous = [], []
     for name, rs in groups.items():
         ids = by_surname.get(norm(name), [])
@@ -85,9 +88,9 @@ def main(xlsx):
         if len(ids) > 1:
             ambiguous.append(name); continue
         n_w += put(ids[0], rs, name)
-    print(f"Documenti scritti: {n_w}")
+    print(f"{coll}: documenti scritti: {n_w}")
     if missing:
-        print("ATTENZIONE - nomi GPS senza scheda (controlla il cognome in Personal DB):", ", ".join(sorted(missing)))
+        print("ATTENZIONE - nomi senza scheda (controlla il cognome in Personal DB):", ", ".join(sorted(missing)))
     if ambiguous:
         print("ATTENZIONE - cognome presente su piu' schede:", ", ".join(sorted(ambiguous)))
 

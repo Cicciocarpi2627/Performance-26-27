@@ -2708,7 +2708,7 @@ async function showPlayerHome(user){
     const txt = (title,v)=> v ? `<details class="ph-sec"><summary>${title}</summary><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></details>` : '';
     const sec = (title,rows)=>`<details class="ph-sec"><summary>${title}</summary>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</details>';
     card.innerHTML =
-      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div>' +
+      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div><div id="ph-str"></div>' +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
       sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
       sec('Sport e professione',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello],['Professione',p.professione]]) +
@@ -2722,6 +2722,7 @@ async function showPlayerHome(user){
       ((p.allegati&&p.allegati.length) ? `<details class="ph-sec"><summary>Allegati (${p.allegati.length})</summary>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</details>' : '') +
       ((p.links&&p.links.filter(l=>l).length) ? `<details class="ph-sec"><summary>Link</summary>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</details>' : '');
     loadPlayerGps(String(acc.data().playerId));
+    loadPlayerStrength(String(acc.data().playerId));
   }catch(e){
     console.error(e);
     card.innerHTML = '<div style="text-align:center">Impossibile caricare la scheda. Contatta lo staff.</div>';
@@ -2813,6 +2814,77 @@ async function gpsPdf(){
 function gpsPrint(){
   const r=gpsBuild();if(!r)return;const w=window.open('','_blank');
   if(!w){document.getElementById('gps-msg').textContent='Consenti i popup per stampare.';return;}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+r.title+'</title><style>@page{size:A4;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,Arial,sans-serif}.ph-rt{width:100%;border-collapse:collapse;font-size:13px}.ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right}.ph-rt th:first-child,.ph-rt td:first-child{text-align:left}.ph-rt td{padding:8px;text-align:right;border-bottom:1px solid #E8E8EC}</style></head><body>'+r.html+'</body></html>');
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+
+
+// ───────────── Area Strength del giocatore ─────────────
+const STR_ORDER=["totale","Deadlift","Romanian Deadlift (RDL)","TrapBar Deadlift","Single Leg Deadlift (SLDL)","Hip Thrust","SL Hip Thrust","Back Squat","Front Squat","Bulgarian Squat","Front e Reverse Lunge","Lateral Lunge","Calf Raises","Adductor Machine"];
+let strMine=[],strTeam=[];
+const strKey=r=>r.DATA+'|'+(r['AM/PM']||'');
+async function loadPlayerStrength(pid){
+  const box=document.getElementById('ph-str'); if(!box) return;
+  try{
+    const [me,tm]=await Promise.all([getDoc(doc(db,'strengthData',pid)),getDoc(doc(db,'strengthData','team'))]);
+    if(!me.exists()||!tm.exists()) return;
+    strMine=JSON.parse(me.data().json||'[]'); strTeam=JSON.parse(tm.data().json||'[]'); window.__strName=me.data().nome||'';
+  }catch(e){ console.warn('Strength non disponibile',e); return; }
+  strMine=strMine.sort((a,b)=>strKey(b).localeCompare(strKey(a)));
+  if(!strMine.length) return;
+  const opts=strMine.map(r=>`<option value="${strKey(r)}">${gpsDate(r.DATA).slice(0,5)}${r['AM/PM']?' '+r['AM/PM']:''} · Settimana ${r.WEEK!=null?r.WEEK:''}</option>`).join('');
+  box.innerHTML=`<details class="ph-sec ph-rep"><summary>I miei carichi forza</summary>
+    <div class="ph-bar"><select id="str-sel">${opts}</select></div>
+    <div class="ph-bar"><button id="str-pdf">Scarica PDF</button><button id="str-print">Stampa</button></div>
+    <div id="str-msg" style="font-size:12px;color:var(--muted);min-height:16px"></div>
+    <div id="str-out" style="overflow-x:auto"></div></details>`;
+  document.getElementById('str-sel').addEventListener('change',strRender);
+  document.getElementById('str-pdf').addEventListener('click',strPdf);
+  document.getElementById('str-print').addEventListener('click',strPrint);
+  strRender();
+}
+function strBuild(){
+  const sel=document.getElementById('str-sel'); if(!sel||!sel.value) return null;
+  const [date,ampm]=sel.value.split('|');
+  const me=strMine.find(r=>r.DATA===date&&(r['AM/PM']||'')===ampm);
+  const tm=strTeam.find(r=>r.DATA===date&&(r['AM/PM']||'')===ampm)||{};
+  if(!me) return null;
+  const keys=STR_ORDER.filter(k=>me[k]!=null||tm[k]!=null);
+  const rows=keys.map(k=>{
+    const v=me[k],a=tm[k];let d='',bg='';
+    if(v!=null&&a!=null&&a>0){const pc=(v-a)/a*100;d=(pc>=0?'+':'')+pc.toFixed(0)+'%';if(pc>10)bg='background:rgba(22,163,74,.20);';else if(pc<-10)bg='background:rgba(200,16,46,.18);';}
+    const lbl=k==='totale'?'Carico totale (kg)':k;
+    return `<tr><td${k==='totale'?' style="font-weight:800"':''}>${plEsc(lbl)}</td><td style="font-weight:700;${bg}">${v==null?'–':gpsNum(v,'x')}</td><td>${a==null?'–':gpsNum(a,'x')}</td><td>${d||'–'}</td></tr>`;
+  }).join('');
+  const nome=(window.__strName||'').charAt(0).toUpperCase()+(window.__strName||'').slice(1);
+  const html=`<div style="width:640px;max-width:100%;background:#fff;color:#111827;font-family:Inter,Arial,sans-serif;padding:20px 22px;box-sizing:border-box">
+    <div style="border-bottom:3px solid #C8102E;padding-bottom:10px;margin-bottom:12px">
+      <div style="font-size:18px;font-weight:800;color:#C8102E">A.C. CARPI · Strength Report</div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px">${plEsc(nome)}</div>
+      <div style="font-size:12px;color:#374151;margin-top:2px">Seduta forza${ampm?' '+ampm:''} · ${gpsDate(date)} · Settimana ${me.WEEK!=null?me.WEEK:''}</div></div>
+    <table class="ph-rt"><thead><tr><th>Esercizio</th><th>${plEsc(nome)}</th><th>Team AVG</th><th>Δ</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:10px;font-size:10px;color:#6B7280">Carichi in kg (serie × ripetizioni × peso). Verde: oltre +10% rispetto alla media squadra · Rosso: sotto −10%</div>
+    <div style="margin-top:12px;border-top:1px solid #E5E7EB;padding-top:6px;font-size:10px;color:#9CA3AF">Performance Hub · Graziano Araldi · Tutti i diritti riservati</div></div>`;
+  return {html,file:`Strength_${date}${ampm?'_'+ampm:''}.pdf`,title:`Strength ${gpsDate(date)}`};
+}
+function strRender(){const r=strBuild();document.getElementById('str-out').innerHTML=r?`<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;display:inline-block">${r.html}</div>`:'';document.getElementById('str-msg').textContent='';}
+async function strPdf(){
+  const msg=document.getElementById('str-msg');
+  try{
+    const r=strBuild(); if(!r) return; msg.textContent='Creazione PDF…';
+    if(!window.html2canvas) await gpsLoad('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if(!window.jspdf) await gpsLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const h=document.createElement('div');h.style.cssText='position:fixed;left:-12000px;top:0;background:#fff';h.innerHTML=r.html;document.body.appendChild(h);
+    let c;try{c=await html2canvas(h,{scale:2,backgroundColor:'#ffffff'});}finally{document.body.removeChild(h);}
+    const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const m=12,iw=210-2*m;let ih=c.height*iw/c.width;let w=iw;const maxH=297-2*m;if(ih>maxH){w=iw*maxH/ih;ih=maxH;}
+    pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',(210-w)/2,m,w,ih);
+    pdf.save(r.file);msg.textContent='PDF scaricato ✓';
+  }catch(e){msg.textContent='Errore PDF: '+e.message;}
+}
+function strPrint(){
+  const r=strBuild();if(!r)return;const w=window.open('','_blank');
+  if(!w){document.getElementById('str-msg').textContent='Consenti i popup per stampare.';return;}
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+r.title+'</title><style>@page{size:A4;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,Arial,sans-serif}.ph-rt{width:100%;border-collapse:collapse;font-size:13px}.ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right}.ph-rt th:first-child,.ph-rt td:first-child{text-align:left}.ph-rt td{padding:8px;text-align:right;border-bottom:1px solid #E8E8EC}</style></head><body>'+r.html+'</body></html>');
   w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
