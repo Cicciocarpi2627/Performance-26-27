@@ -363,7 +363,18 @@ textarea.inp{resize:vertical;min-height:65px}
 #player-home .ph-row span:first-child{color:var(--muted)}
 #player-home .ph-row span:last-child{font-weight:600;text-align:right;word-break:break-word}
 #player-home .ph-foot{text-align:center;font-size:11px;color:var(--muted);margin-top:26px}
-@media(max-width:520px){#player-home .ph-hero{flex-direction:column;text-align:center}#player-home .ph-chips{justify-content:center}}
+#player-home .ph-q{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#player-home .ph-q a{background:#C8102E;color:#fff;text-decoration:none;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:700}
+#player-home .ph-q a:hover{background:#E63251}
+#player-home .ph-rep select,#player-home .ph-rep button{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:#fff;cursor:pointer}
+#player-home .ph-rep select{flex:1;min-width:200px}
+#player-home .ph-rep .on{background:#C8102E;color:#fff;border-color:#C8102E}
+#player-home .ph-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#player-home .ph-rt{width:100%;border-collapse:collapse;font-size:13px}
+#player-home .ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right;font-size:12px}
+#player-home .ph-rt th:first-child,#player-home .ph-rt td:first-child{text-align:left}
+#player-home .ph-rt td{padding:8px;text-align:right;border-bottom:1px solid var(--border)}
+@media(max-width:520px){#player-home .ph-hero{flex-direction:column;text-align:center}#player-home .ph-chips,#player-home .ph-q{justify-content:center}}
 </style>
 <div id="player-home" class="hidden">
   <div class="ph-wrap">
@@ -2536,6 +2547,11 @@ function attachListeners(){
 // ───────────── Accesso giocatori (username + password) ─────────────
 // Lo username diventa l'email interna  <username>@PLAYER_DOMAIN  (nessuna email vera necessaria).
 const PLAYER_DOMAIN = 'carpi-players.app';
+const QUEST = [
+  ['Borg','https://docs.google.com/forms/d/e/1FAIpQLSfQBRK-nDxgdppuNXYnqZbxlf28SQrIphS_Kra14kyA91lR5w/viewform?usp=header'],
+  ['Hooper','https://docs.google.com/forms/d/e/1FAIpQLScHNnBFTy1AdvNb8iHHnq--SX20eN7EmuwV82Nll3KBJ35Mag/viewform?usp=header'],
+  ['TQR','https://docs.google.com/forms/d/e/1FAIpQLSc9JLKz_Hk90kD_VYRcmlP4M3YJ_t34FaE3WR6BfZXumYfkBw/viewform?usp=header']
+];
 const playerHome = document.getElementById('player-home');
 
 async function playerLogin(){
@@ -2578,7 +2594,7 @@ async function showPlayerHome(user){
     const txt = (title,v)=> v ? `<div class="ph-sec"><h3>${title}</h3><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></div>` : '';
     const sec = (title,rows)=>`<div class="ph-sec"><h3>${title}</h3>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</div>';
     card.innerHTML =
-      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div></div></div>` +
+      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div>' +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
       sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
       sec('Sport e professione',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello],['Professione',p.professione]]) +
@@ -2591,10 +2607,100 @@ async function showPlayerHome(user){
       txt('Obiettivi',p.obiettivi) + txt('Storia sportiva',p.anamnesi) + txt('Note cliniche',p.note) +
       ((p.allegati&&p.allegati.length) ? `<div class="ph-sec"><h3>Allegati (${p.allegati.length})</h3>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</div>' : '') +
       ((p.links&&p.links.filter(l=>l).length) ? `<div class="ph-sec"><h3>Link</h3>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</div>' : '');
+    loadPlayerGps(String(acc.data().playerId));
   }catch(e){
     console.error(e);
     card.innerHTML = '<div style="text-align:center">Impossibile caricare la scheda. Contatta lo staff.</div>';
   }
+}
+
+
+// ───────────── Area GPS del giocatore: report per allenamento/partita ─────────────
+const GPS_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];
+const GPS_LBL={'MIN':'Minuti','D':'Distanza (m)','D/MIN':'Distanza/min (m)','D>16':'Dist. >16 km/h','D>20':'Dist. >20 km/h','D>25':'Dist. >25 km/h','DA>2':'Acc. >2 m/s²','DA>3':'Acc. >3 m/s²','DD<-2':'Dec. <-2 m/s²','DD<-3':'Dec. <-3 m/s²','TL':'Training Load','sRPE':'sRPE','TQR':'Hooper','TLGPST':'TL GPS','Vmax':'Vmax (km/h)'};
+const GPS_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1};
+const GPS_PCT={'D>16':'D','D>20':'D','D>25':'D','DA>2':'D','DA>3':'D','DD<-2':'D','DD<-3':'D'};
+const GPS_TYPE={'T':'Allenamento','M':'Partita','R':'Recupero'};
+let gpsMine=[],gpsTeam=[],gpsName='',gpsPct=false;
+const gpsDate=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+const gpsMd=n=>n==null?'':(n===0?'MD':(n<0?'MD'+n:'MD+'+n));
+const gpsNum=(v,k,pct)=>{if(v==null)return '–';const d=pct?1:(GPS_DEC[k]!=null?GPS_DEC[k]:0);return Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});};
+
+async function loadPlayerGps(pid){
+  const box=document.getElementById('ph-gps'); if(!box) return;
+  try{
+    const [me,tm]=await Promise.all([getDoc(doc(db,'gpsData',pid)),getDoc(doc(db,'gpsData','team'))]);
+    if(!me.exists()||!tm.exists()){ return; }  // nessun dato GPS ancora: sezione nascosta
+    gpsMine=JSON.parse(me.data().json||'[]'); gpsTeam=JSON.parse(tm.data().json||'[]'); gpsName=me.data().nome||'';
+  }catch(e){ console.warn('GPS non disponibile',e); return; }
+  const key=r=>r.DATA+'|'+(r['AM/PM']||'');
+  const tkeys=new Set(gpsTeam.map(key));
+  const list=gpsMine.filter(r=>tkeys.has(key(r))).sort((a,b)=>key(b).localeCompare(key(a)));
+  gpsMine=list;
+  if(!list.length) return;
+  const tmap={}; gpsTeam.forEach(r=>tmap[key(r)]=r);
+  const opts=list.map(r=>{const t=tmap[key(r)];return `<option value="${key(r)}">${gpsDate(r.DATA).slice(0,5)}${r['AM/PM']?' '+r['AM/PM']:''} · ${GPS_TYPE[t['SESSION TYPE']]||'Seduta'}${t['NEXT MD']!=null?' · '+gpsMd(t['NEXT MD']):''}</option>`}).join('');
+  box.innerHTML=`<div class="ph-sec ph-rep"><h3>I miei report</h3>
+    <div class="ph-bar"><select id="gps-sel">${opts}</select></div>
+    <div class="ph-bar"><button id="gps-abs" class="on">Valori assoluti</button><button id="gps-pct">% sul volume</button>
+      <button id="gps-pdf">Scarica PDF</button><button id="gps-print">Stampa</button></div>
+    <div id="gps-msg" style="font-size:12px;color:var(--muted);min-height:16px"></div>
+    <div id="gps-out" style="overflow-x:auto"></div></div>`;
+  document.getElementById('gps-sel').addEventListener('change',gpsRender);
+  document.getElementById('gps-abs').addEventListener('click',()=>{gpsPct=false;gpsToggle();});
+  document.getElementById('gps-pct').addEventListener('click',()=>{gpsPct=true;gpsToggle();});
+  document.getElementById('gps-pdf').addEventListener('click',gpsPdf);
+  document.getElementById('gps-print').addEventListener('click',gpsPrint);
+  gpsRender();
+}
+function gpsToggle(){document.getElementById('gps-abs').classList.toggle('on',!gpsPct);document.getElementById('gps-pct').classList.toggle('on',gpsPct);gpsRender();}
+function gpsBuild(){
+  const sel=document.getElementById('gps-sel'); if(!sel||!sel.value) return null;
+  const [date,ampm]=sel.value.split('|');
+  const me=gpsMine.find(r=>r.DATA===date&&(r['AM/PM']||'')===ampm);
+  const tm=gpsTeam.find(r=>r.DATA===date&&(r['AM/PM']||'')===ampm);
+  if(!me||!tm) return null;
+  const tipo=GPS_TYPE[tm['SESSION TYPE']]||'Seduta', md=gpsMd(tm['NEXT MD']);
+  const val=(r,k)=>{ if(gpsPct&&GPS_PCT[k]){const x=r[k],y=r[GPS_PCT[k]];return(x!=null&&y>0)?x/y*100:null;} return r[k]; };
+  const isP=k=>gpsPct&&!!GPS_PCT[k];
+  const rows=GPS_KPIS.map(k=>{
+    const v=val(me,k),a=val(tm,k);let d='',bg='';
+    if(v!=null&&a!=null&&a>0){const pc=(v-a)/a*100;d=(pc>=0?'+':'')+pc.toFixed(0)+'%';
+      if(k!=='MIN'){if(pc>10)bg='background:rgba(22,163,74,.20);';else if(pc<-10)bg='background:rgba(200,16,46,.18);';}}
+    return `<tr><td>${GPS_LBL[k]}${isP(k)?' %':''}</td><td style="font-weight:700;${bg}">${gpsNum(v,k,isP(k))}</td><td>${gpsNum(a,k,isP(k))}</td><td>${d||'–'}</td></tr>`;
+  }).join('');
+  const nome=(gpsName||'').charAt(0).toUpperCase()+(gpsName||'').slice(1);
+  const html=`<div style="width:640px;max-width:100%;background:#fff;color:#111827;font-family:Inter,Arial,sans-serif;padding:20px 22px;box-sizing:border-box">
+    <div style="border-bottom:3px solid #C8102E;padding-bottom:10px;margin-bottom:12px">
+      <div style="font-size:18px;font-weight:800;color:#C8102E">A.C. CARPI · Performance Report</div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px">${plEsc(nome)}</div>
+      <div style="font-size:12px;color:#374151;margin-top:2px">${tipo}${ampm?' '+ampm:''} · ${gpsDate(date)}${md?' · '+md:''} · Settimana ${tm.WEEK!=null?tm.WEEK:''}</div></div>
+    <table class="ph-rt"><thead><tr><th>Misura</th><th>${plEsc(nome)}</th><th>Team AVG</th><th>Δ</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:10px;font-size:10px;color:#6B7280">Verde: oltre +10% rispetto alla media squadra · Rosso: sotto −10%${gpsPct?' · % = sul volume della seduta (distanze e accelerazioni su D)':''}</div>
+    <div style="margin-top:12px;border-top:1px solid #E5E7EB;padding-top:6px;font-size:10px;color:#9CA3AF">Performance Hub · Graziano Araldi · Tutti i diritti riservati</div></div>`;
+  return {html,file:`Report_${tipo}_${date}${ampm?'_'+ampm:''}.pdf`,title:`Report ${tipo} ${gpsDate(date)}`};
+}
+function gpsRender(){const r=gpsBuild();document.getElementById('gps-out').innerHTML=r?`<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;display:inline-block">${r.html}</div>`:'';document.getElementById('gps-msg').textContent='';}
+function gpsLoad(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Impossibile caricare '+src));document.head.appendChild(s);});}
+async function gpsPdf(){
+  const msg=document.getElementById('gps-msg');
+  try{
+    const r=gpsBuild(); if(!r) return; msg.textContent='Creazione PDF…';
+    if(!window.html2canvas) await gpsLoad('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if(!window.jspdf) await gpsLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const h=document.createElement('div');h.style.cssText='position:fixed;left:-12000px;top:0;background:#fff';h.innerHTML=r.html;document.body.appendChild(h);
+    let c;try{c=await html2canvas(h,{scale:2,backgroundColor:'#ffffff'});}finally{document.body.removeChild(h);}
+    const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const m=12,iw=210-2*m;let ih=c.height*iw/c.width;let w=iw;const maxH=297-2*m;if(ih>maxH){w=iw*maxH/ih;ih=maxH;}
+    pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',(210-w)/2,m,w,ih);
+    pdf.save(r.file);msg.textContent='PDF scaricato ✓';
+  }catch(e){msg.textContent='Errore PDF: '+e.message;}
+}
+function gpsPrint(){
+  const r=gpsBuild();if(!r)return;const w=window.open('','_blank');
+  if(!w){document.getElementById('gps-msg').textContent='Consenti i popup per stampare.';return;}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+r.title+'</title><style>@page{size:A4;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,Arial,sans-serif}.ph-rt{width:100%;border-collapse:collapse;font-size:13px}.ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right}.ph-rt th:first-child,.ph-rt td:first-child{text-align:left}.ph-rt td{padding:8px;text-align:right;border-bottom:1px solid #E8E8EC}</style></head><body>'+r.html+'</body></html>');
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 
 const WHITELIST = [
