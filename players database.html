@@ -379,6 +379,14 @@ textarea.inp{resize:vertical;min-height:65px}
 #player-home .ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right;font-size:12px}
 #player-home .ph-rt th:first-child,#player-home .ph-rt td:first-child{text-align:left}
 #player-home .ph-rt td{padding:8px;text-align:right;border-bottom:1px solid var(--border)}
+#player-home .ph-ex{border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0}
+#player-home .ph-ex b{font-size:14px}
+#player-home .ph-ex .d{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+#player-home .ph-ex .m{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+#player-home .ph-ex .m span b{font-size:13px}
+#player-home .ph-ex img{max-width:100%;max-height:220px;margin-top:8px;display:block}
+#player-home details.ph-in{border-top:1px solid var(--border)}
+#player-home details.ph-in>summary{font-size:13px;letter-spacing:0;text-transform:none;color:var(--text);font-weight:700;padding:12px 0}
 @media(max-width:520px){#player-home .ph-hero{flex-direction:column;text-align:center}#player-home .ph-chips,#player-home .ph-q{justify-content:center}}
 </style>
 <div id="player-home" class="hidden">
@@ -2557,7 +2565,7 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc
+  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -2708,7 +2716,7 @@ async function showPlayerHome(user){
     const txt = (title,v)=> v ? `<details class="ph-sec"><summary>${title}</summary><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></details>` : '';
     const sec = (title,rows)=>`<details class="ph-sec"><summary>${title}</summary>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</details>';
     card.innerHTML =
-      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div><div id="ph-str"></div>' +
+      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div><div id="ph-str"></div><div id="ph-sch"></div>' +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
       sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
       sec('Sport e professione',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello],['Professione',p.professione]]) +
@@ -2723,6 +2731,7 @@ async function showPlayerHome(user){
       ((p.links&&p.links.filter(l=>l).length) ? `<details class="ph-sec"><summary>Link</summary>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</details>' : '');
     loadPlayerGps(String(acc.data().playerId));
     loadPlayerStrength(String(acc.data().playerId));
+    loadPlayerSchede(String(acc.data().playerId));
   }catch(e){
     console.error(e);
     card.innerHTML = '<div style="text-align:center">Impossibile caricare la scheda. Contatta lo staff.</div>';
@@ -2887,6 +2896,35 @@ function strPrint(){
   if(!w){document.getElementById('str-msg').textContent='Consenti i popup per stampare.';return;}
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+r.title+'</title><style>@page{size:A4;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,Arial,sans-serif}.ph-rt{width:100%;border-collapse:collapse;font-size:13px}.ph-rt th{background:#C8102E;color:#fff;padding:8px;text-align:right}.ph-rt th:first-child,.ph-rt td:first-child{text-align:left}.ph-rt td{padding:8px;text-align:right;border-bottom:1px solid #E8E8EC}</style></head><body>'+r.html+'</body></html>');
   w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+
+
+// ───────────── Schede sessione del giocatore ─────────────
+async function loadPlayerSchede(pid){
+  const box=document.getElementById('ph-sch'); if(!box) return;
+  let list=[];
+  try{
+    const snap=await getDocs(query(collection(db,'schede'),where('pazId','==',Number(pid))));
+    list=snap.docs.map(d=>d.data());
+  }catch(e){ console.warn('Schede non disponibili',e); return; }
+  if(!list.length) return;
+  list.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+  const fd=v=>v?new Date(v+'T00:00:00').toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
+  const f=v=>(v==null||v==='')?'':plEsc(v);
+  const one=s=>{
+    const goals=[['Obiettivo generale',s.obGen],['Obiettivo specifico',s.obSpec],['Obiettivo forza',s.obForza]].filter(x=>x[1]).map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)}</span></div>`).join('');
+    const ex=(s.exercises||[]).map((e,i)=>`<div class="ph-ex"><b>${i+1}. ${plEsc(e.nome)}</b>${e.desc?`<div class="d">${plEsc(e.desc)}</div>`:''}
+      <div class="m">${e.serie?`<span>Serie <b>${f(e.serie)}</b></span>`:''}${e.rip?`<span>Rip. <b>${f(e.rip)}</b></span>`:''}${e.rec?`<span>Rec. <b>${f(e.rec)}″</b></span>`:''}${e.pct?`<span>% <b>${f(e.pct)}</b></span>`:''}</div>
+      ${e.img?`<img src="${plEsc(e.img)}" alt="">`:''}</div>`).join('');
+    const title=`${fd(s.data)}${s.seduta?' · '+plEsc(s.seduta):''}${s.obSpec||s.obGen?' · '+plEsc(s.obSpec||s.obGen):''}`;
+    return `<details class="ph-in"><summary>${title}</summary>
+      <div class="ph-row"><span>Ciclo</span><span>${plEsc(s.ciclo)||'—'}</span></div>
+      <div class="ph-row"><span>Giorno</span><span>${plEsc(s.giorno)||'—'}</span></div>
+      ${s.pct1rm?`<div class="ph-row"><span>% 1RM</span><span>${plEsc(s.pct1rm)}%</span></div>`:''}
+      ${goals}${s.note?`<div style="padding:10px 0;font-size:13px;color:var(--muted);white-space:pre-wrap">${plEsc(s.note)}</div>`:''}
+      <div style="padding-bottom:10px">${ex||'<div style="font-size:13px;color:var(--muted);padding:8px 0">Nessun esercizio.</div>'}</div></details>`;
+  };
+  box.innerHTML=`<details class="ph-sec"><summary>Le mie schede (${list.length})</summary>${list.map(one).join('')}</details>`;
 }
 
 const WHITELIST = [
