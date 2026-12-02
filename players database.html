@@ -2105,6 +2105,10 @@ function loadEsImg(i,e){
   r.readAsDataURL(f);
 }
 
+function isTuttiPlayer(p){
+  const f=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+  return !!p && (f(p.cognome).startsWith('tutti')||f(p.nome).startsWith('tutti'));
+}
 function saveScheda(){
   const pazId=parseInt(document.getElementById('sch-paz').value);
   if(!pazId){toast('Select a player');return}
@@ -2123,6 +2127,7 @@ function saveScheda(){
     note:document.getElementById('sch-note').value.trim(),
     exercises:[...exercises],
   };
+  s.perTutti=isTuttiPlayer(paz.find(x=>x.id===pazId));
   let savedS;
   if(editSchId){
     const idx=schede.findIndex(x=>x.id===editSchId);
@@ -2637,6 +2642,7 @@ function attachListeners(){
     window.paz = snap.docs.map(d=>d.data());
     window.nextPaz = Math.max(0, ...window.paz.map(p=>p.id), 0) + 1;
     firstLoadDone.players = true;
+    syncPerTutti();
     refreshCurrentView();
   });
 
@@ -2645,6 +2651,7 @@ function attachListeners(){
     window.schede = snap.docs.map(d=>d.data());
     window.nextSch = Math.max(0, ...window.schede.map(s=>s.id), 0) + 1;
     firstLoadDone.schede = true;
+    syncPerTutti();
     refreshCurrentView();
   });
 
@@ -2904,8 +2911,12 @@ async function loadPlayerSchede(pid){
   const box=document.getElementById('ph-sch'); if(!box) return;
   let list=[];
   try{
-    const snap=await getDocs(query(collection(db,'schede'),where('pazId','==',Number(pid))));
-    list=snap.docs.map(d=>d.data());
+    const [mine,all]=await Promise.all([
+      getDocs(query(collection(db,'schede'),where('pazId','==',Number(pid)))),
+      getDocs(query(collection(db,'schede'),where('perTutti','==',true)))
+    ]);
+    const seen=new Set();
+    [...mine.docs,...all.docs].forEach(d=>{const s=d.data();if(!seen.has(s.id)){seen.add(s.id);list.push(s);}});
   }catch(e){ console.warn('Schede non disponibili',e); return; }
   if(!list.length) return;
   list.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
@@ -2925,6 +2936,22 @@ async function loadPlayerSchede(pid){
       <div style="padding-bottom:10px">${ex||'<div style="font-size:13px;color:var(--muted);padding:8px 0">Nessun esercizio.</div>'}</div></details>`;
   };
   box.innerHTML=`<details class="ph-sec"><summary>Le mie schede (${list.length})</summary>${list.map(one).join('')}</details>`;
+}
+
+// Schede assegnate a "Tutti i giocatori": segnale perTutti (usato dalle regole per mostrarle a ogni giocatore)
+const syncFailed = new Set();
+function syncPerTutti(){
+  const em = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+  if(!['grazianoaraldi@gmail.com','vitobarberio90@gmail.com'].includes(em)) return;  // scrivono solo gli admin
+  if(!window.paz || !window.schede) return;
+  window.schede.forEach(s=>{
+    const want = isTuttiPlayer(window.paz.find(x=>x.id===s.pazId));
+    if(!!s.perTutti !== want && !syncFailed.has(s.id)){
+      syncFailed.add(s.id);
+      s.perTutti = want;
+      setDoc(doc(db,'schede',String(s.id)), s).catch(e=>console.warn('sync perTutti',e));
+    }
+  });
 }
 
 const WHITELIST = [
