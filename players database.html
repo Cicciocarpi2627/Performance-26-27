@@ -352,7 +352,7 @@ textarea.inp{resize:vertical;min-height:65px}
 #player-home .ph-out{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer}
 #player-home .ph-out:hover{background:rgba(255,255,255,.28)}
 #player-home .ph-hero{background:var(--surface);border-radius:18px;box-shadow:0 8px 30px rgba(20,20,40,.12);padding:26px 22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-#player-home .ph-av{height:130px;width:auto;max-width:200px;border-radius:0;object-fit:contain;border:0;flex:none}
+#player-home .ph-av{height:170px;width:auto;max-width:240px;border-radius:0;object-fit:contain;border:0;flex:none}
 #player-home .ph-name{font-size:26px;font-weight:800;line-height:1.1;color:var(--text)}
 #player-home .ph-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #player-home .ph-chip{background:var(--accent-perf-light);color:#C8102E;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
@@ -1222,15 +1222,14 @@ function loadPlayerPhoto(e){
   r.onload=ev=>{
     const img=new Image();
     img.onload=()=>{
-      const size=100;
+      const max=800,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const w=Math.round(img.width*sc),h=Math.round(img.height*sc);
       const canvas=document.createElement('canvas');
-      canvas.width=size;canvas.height=size;
+      canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext('2d');
-      ctx.fillStyle='#F7F7F8';ctx.fillRect(0,0,size,size);
-      const scale=Math.min(size/img.width,size/img.height);
-      const w=img.width*scale,h=img.height*scale;
-      ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
-      const data=canvas.toDataURL('image/jpeg',0.88);
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img,0,0,w,h);
+      const data=canvas.toDataURL('image/jpeg',0.9);
       const prev=document.getElementById('p-photo-preview');
       prev.innerHTML=`<img src="${data}" style="width:100px;height:100px;object-fit:cover;border-radius:8px"/>`;
       prev.dataset.photo=data;
@@ -2504,11 +2503,11 @@ function fotoResize(file){
       const img=new Image();
       img.onerror=()=>rej(new Error('immagine'));
       img.onload=()=>{
-        const max=400,sc=Math.min(1,max/Math.max(img.width,img.height));
+        const max=800,sc=Math.min(1,max/Math.max(img.width,img.height));
         const w=Math.round(img.width*sc),h=Math.round(img.height*sc);
         const c=document.createElement('canvas');c.width=w;c.height=h;
         const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
-        res(c.toDataURL('image/jpeg',0.85));
+        res(c.toDataURL('image/jpeg',0.9));
       };
       img.src=ev.target.result;
     };
