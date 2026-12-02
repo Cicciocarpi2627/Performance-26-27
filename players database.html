@@ -2911,12 +2911,13 @@ async function loadPlayerSchede(pid){
   const box=document.getElementById('ph-sch'); if(!box) return;
   let list=[];
   try{
+    const safe=async q=>{ try{ return (await getDocs(q)).docs; }catch(e){ console.warn('Schede: query non riuscita',e.code||e.message); return []; } };
     const [mine,all]=await Promise.all([
-      getDocs(query(collection(db,'schede'),where('pazId','==',Number(pid)))),
-      getDocs(query(collection(db,'schede'),where('perTutti','==',true)))
+      safe(query(collection(db,'schede'),where('pazId','==',Number(pid)))),
+      safe(query(collection(db,'schede'),where('perTutti','==',true)))
     ]);
     const seen=new Set();
-    [...mine.docs,...all.docs].forEach(d=>{const s=d.data();if(!seen.has(s.id)){seen.add(s.id);list.push(s);}});
+    [...mine,...all].forEach(d=>{const s=d.data();if(!seen.has(s.id)){seen.add(s.id);list.push(s);}});
   }catch(e){ console.warn('Schede non disponibili',e); return; }
   if(!list.length) return;
   list.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
