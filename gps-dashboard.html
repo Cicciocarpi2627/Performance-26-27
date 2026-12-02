@@ -429,7 +429,7 @@ function kpiDecimals(k){
   if(k==='Vmax'||k==='Amax'||k==='Dmax')return 1;
   return 0;
 }
-const KPI_LABEL={"TQR":"Hooper"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
+const KPI_LABEL={"TQR":"TQR"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
 function kpiLabel(k){return KPI_LABEL[k]||k;}
 // Aggrega un array di valori secondo: 1) la modalita' FISSA in KAVG se presente per quel KPI,
 // altrimenti 2) la modalita' globale passata (toggle Somma/Media dell'utente).
