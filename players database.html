@@ -1149,7 +1149,7 @@ function openModal(id){
     // photo
     const prev=document.getElementById('p-photo-preview');
     if(p.foto){
-      prev.innerHTML=`<img src="${p.foto}" style="width:100px;height:100px;object-fit:cover;border-radius:8px"/>`;
+      prev.innerHTML=`<img src="${p.foto}" style="width:100px;height:100px;object-fit:cover;object-position:50% 8%;border-radius:8px"/>`;
       prev.dataset.photo=p.foto;
       document.getElementById('p-photo-remove').style.display='inline-flex';
     } else {
@@ -1231,7 +1231,7 @@ function loadPlayerPhoto(e){
       ctx.drawImage(img,0,0,w,h);
       const data=canvas.toDataURL('image/jpeg',0.9);
       const prev=document.getElementById('p-photo-preview');
-      prev.innerHTML=`<img src="${data}" style="width:100px;height:100px;object-fit:cover;border-radius:8px"/>`;
+      prev.innerHTML=`<img src="${data}" style="width:100px;height:100px;object-fit:cover;object-position:50% 8%;border-radius:8px"/>`;
       prev.dataset.photo=data;
       document.getElementById('p-photo-remove').style.display='inline-flex';
     };
@@ -1579,7 +1579,7 @@ function openPanel(id){
   const sb=p.stato==='Active'?'tag-green':(p.stato==='Waiting/Injury'||p.stato==='Waiting')?'tag-yellow':'tag-gray';
   const numSchede=schede.filter(s=>s.pazId===id).length;
   document.getElementById('det-content').innerHTML=`
-    ${p.foto?`<div style="margin-bottom:10px"><img src="${p.foto}" style="width:100px;height:100px;object-fit:cover;border-radius:12px;border:2px solid var(--border)"/></div>`:`<div class="p-av" style="background:${c}">${ini.toUpperCase()}</div>`}
+    ${p.foto?`<div style="margin-bottom:10px"><img src="${p.foto}" style="height:170px;width:auto;max-width:100%;object-fit:contain;display:block"/></div>`:`<div class="p-av" style="background:${c}">${ini.toUpperCase()}</div>`}
     <div class="p-name">${p.cognome} ${p.nome}</div>
     <div class="p-sub"><span class="stat-tag ${sb}">${p.stato}</span> ${p.contesto?'<span class="stat-tag '+(p.contesto==='performance'?'tag-purple':'tag-teal')+'" style="font-size:10px">'+p.contesto+'</span>':''}</div>
     <div style="height:16px"></div>
