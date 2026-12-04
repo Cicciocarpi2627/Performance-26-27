@@ -260,7 +260,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
   <div class="chart-box">
     <h3 style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between">
       <span><span class="dot" style="background:var(--blue)"></span><span id="modC1Title">Andamento Settimanale</span></span>
-      <span class="mode-tabs"><button class="mode-tab active" id="modC1Weekly" onclick="modSetC1('weekly')">Andamento Settimanale</button><button class="mode-tab" id="modC1MD" onclick="modSetC1('md')">Match Day vs Team AVG</button></span>
+      <span class="mode-tabs"><button class="mode-tab active" id="modC1Weekly" onclick="modSetC1('weekly')">Andamento Settimanale</button><button class="mode-tab" id="modC1MD" onclick="modSetC1('md')">Giocatore vs Team AVG</button></span>
     </h3>
     <div class="chart-canvas-wrap" id="modC1Wrap1"><canvas id="pChartWeekly"></canvas></div>
     <div class="chart-canvas-wrap" id="modC1Wrap2" style="display:none"><canvas id="pChartMD"></canvas></div>
@@ -277,7 +277,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
 <!-- ==================== PAGE: MATCH COMPARE ==================== -->
 <div class="page" id="pagMatchCompare">
   <div class="filters-row">
-    <div class="filter-group"><label>Confronta</label><span class="mode-tabs"><button class="mode-tab active" id="mcModeM" onclick="mcSetMode('match')">Partite</button><button class="mode-tab" id="mcModeS" onclick="mcSetMode('session')">Allenamento vs Allenamento</button><button class="mode-tab" id="mcModeW" onclick="mcSetMode('week')">Settimana vs Settimana</button></span></div>
+    <div class="filter-group"><label>Confronta</label><span class="mode-tabs"><button class="mode-tab active" id="mcModeM" onclick="mcSetMode('match')">Partite</button><button class="mode-tab" id="mcModeS" onclick="mcSetMode('session')">Allenamento vs Allenamento</button><button class="mode-tab" id="mcModeW" onclick="mcSetMode('week')">Settimana vs Settimana</button><button class="mode-tab" id="mcModeD" onclick="mcSetMode('md')">Match Day vs Team AVG</button></span></div>
     <div class="kpi-group-field" style="min-width:220px;">
       <label>Giocatore</label>
       <div class="kpi-ms-btn" id="mcPlayerBtn"><span class="kpi-ms-summary">Nessuno selezionato</span><span class="kpi-ms-arrow">▾</span></div>
@@ -298,6 +298,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
         <div class="filter-group" style="min-width:250px"><label><b style="color:#DC2626">B</b> · Seduta</label><select id="mcSessB" onchange="mcRefresh()"></select></div>
       </div>
     </div>
+    <div id="mcFD" style="display:none"></div>
     <div id="mcFW" style="display:none">
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <div class="filter-group"><label><b style="color:#2563EB">A</b> · Settimana</label><select id="mcWeekA" onchange="mcRefresh()"></select></div>
@@ -1369,7 +1370,7 @@ document.addEventListener('click',(e)=>{
 //  MODULAZIONE DEL CARICO (Team AVG)
 // ========================================================
 let modCh=null;
-let modSelectedWeeks=new Set(); // max 2 settimane, e devono essere consecutive
+let modSelectedWeeks=new Set(); // max 2 settimane (anche non consecutive)
 
 function modWeekSummary(){
   const arr=[...modSelectedWeeks].sort((a,b)=>a-b);
@@ -1400,13 +1401,7 @@ function modBuildWeekPanel(){
         if(modSelectedWeeks.size===0){
           modSelectedWeeks.add(w);
         } else if(modSelectedWeeks.size===1){
-          const other=[...modSelectedWeeks][0];
-          if(Math.abs(w-other)===1){
-            modSelectedWeeks.add(w); // consecutiva: si aggiunge alla precedente
-          } else {
-            modSelectedWeeks.forEach(ow=>{if(checkboxes[ow])checkboxes[ow].checked=false;});
-            modSelectedWeeks=new Set([w]); // non consecutiva: sostituisce la selezione
-          }
+          modSelectedWeeks.add(w); // seconda settimana: anche non vicina alla prima
         } else {
           modSelectedWeeks.forEach(ow=>{if(ow!==w&&checkboxes[ow])checkboxes[ow].checked=false;});
           modSelectedWeeks=new Set([w]); // gia' 2 selezionate: ricomincia da questa
@@ -1596,17 +1591,32 @@ function modPlPick(pl){
   const c=document.getElementById('modChart');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
-// Grafico 1: Andamento Settimanale / Match Day vs Team AVG (uno solo visibile, scelto con l'etichetta)
+// Grafico 1: Andamento Settimanale / Giocatore vs Team AVG (uno solo visibile, scelto con l'etichetta)
 let modC1='weekly';
 function modSetC1(m){modC1=m;modRefresh();}
+// Giocatore (allenamenti della settimana) vs media squadra, per la misura selezionata
+function modDrawVsTeam(subj,kpi,wk){
+  const sessType=document.getElementById('modSessType').value,statusFilter=document.getElementById('modStatus').value,ampm=document.getElementById('modAmPm').value;
+  const pr=subj==='Team AVG'?[]:modGetRows(subj,wk,kpi,sessType,'',ampm);
+  const tr=modGetRows('Team AVG',wk,kpi,sessType,statusFilter,ampm);
+  const key=r=>r.DATA+'|'+(r['AM/PM']||'');
+  const keys=[...new Set([...pr,...tr].map(key))].sort();
+  const lab=k=>{const r=[...pr,...tr].find(x=>key(x)===k);const md=r&&r['NEXT MD']!=null?(r['NEXT MD']===0?'MD':'MD'+r['NEXT MD']):'';return r.DATA.slice(5).replace('-','/')+(r['AM/PM']?' '+r['AM/PM']:'')+(md?' ('+md+')':'');};
+  const get=(rows,k)=>{const r=rows.find(x=>key(x)===k);return r&&r[kpi]!=null?r[kpi]:null;};
+  const ds=[];
+  if(subj!=='Team AVG')ds.push({label:subj,data:keys.map(k=>get(pr,k)),backgroundColor:'rgba(220,38,38,.6)',borderRadius:3});
+  ds.push({label:'Team AVG',data:keys.map(k=>get(tr,k)),backgroundColor:'rgba(124,58,237,.35)',borderRadius:3});
+  if(pChM)pChM.destroy();
+  pChM=new Chart(document.getElementById('pChartMD'),{type:'bar',data:{labels:keys.map(lab),datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6B7280',font:{family:'DM Sans',size:11}}}},scales:{x:{ticks:{color:'#6B7280',font:{size:10}},grid:{color:'#E5E7EB'}},y:{ticks:{color:'#6B7280',font:{family:'DM Sans',size:10}},grid:{color:'#E5E7EB'}}}}});
+}
 function modDrawC1(subj,kpi,wk){
   const wkly=modC1==='weekly';
   document.getElementById('modC1Weekly').classList.toggle('active',wkly);
   document.getElementById('modC1MD').classList.toggle('active',!wkly);
   document.getElementById('modC1Wrap1').style.display=wkly?'':'none';
   document.getElementById('modC1Wrap2').style.display=wkly?'none':'';
-  document.getElementById('modC1Title').textContent=(wkly?'Andamento Settimanale':'Match Day vs Team AVG')+' — '+subj+' — '+kpiLabel(kpi);
-  if(wkly)pWeeklyChart(subj,kpi,wk);else pMDChart(subj,kpi);
+  document.getElementById('modC1Title').textContent=(wkly?'Andamento Settimanale':'Allenamenti della settimana · Giocatore vs Team AVG')+' — '+subj+' — '+kpiLabel(kpi);
+  if(wkly)pWeeklyChart(subj,kpi,wk);else modDrawVsTeam(subj,kpi,wk);
 }
 
 // Righe "reali" di un soggetto (giocatore o Team AVG) per una settimana, con i filtri della pagina
@@ -1954,7 +1964,7 @@ let mcMode='match';
 const MC_COLORS=['#DC2626','#2563EB','#059669','#7C3AED','#D97706','#0891B2','#DB2777','#65A30D','#4F46E5','#EA580C'];
 function mcSetMode(m){
   mcMode=m;
-  [['match','mcModeM','mcFM'],['session','mcModeS','mcFS'],['week','mcModeW','mcFW']].forEach(([k,b,f])=>{
+  [['match','mcModeM','mcFM'],['session','mcModeS','mcFS'],['week','mcModeW','mcFW'],['md','mcModeD','mcFD']].forEach(([k,b,f])=>{
     document.getElementById(b).classList.toggle('active',k===m);
     document.getElementById(f).style.display=k===m?'':'none';
   });
@@ -1981,6 +1991,7 @@ function mcInitExtra(){
 function mcRefresh(){
   if(mcMode==='session')return mcRefreshSessions();
   if(mcMode==='week')return mcRefreshWeeks();
+  if(mcMode==='md')return mcRefreshMD();
   return mcRefreshMatch();
 }
 function mcPct(a,b){return(a!=null&&b!=null&&a!==0)?(b-a)/Math.abs(a)*100:null;}
@@ -1991,6 +2002,35 @@ function mcPctCell(p){
 }
 function mcChartOpts(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6B7280',font:{family:'DM Sans',size:11}}}},scales:{x:{ticks:{color:'#6B7280',font:{size:10}},grid:{color:'#E5E7EB'}},y:{ticks:{color:'#6B7280',font:{family:'DM Sans',size:10}},grid:{color:'#E5E7EB'}}}};}
 function mcEmpty(msg){document.getElementById('mcContent').innerHTML='<div class="table-wrap"><div class="empty-st" style="padding:60px 20px;text-align:center;color:var(--text2);">'+msg+'</div></div>';Object.keys(mcCharts).forEach(k=>mcCharts[k].destroy());mcCharts={};}
+
+// --- Match Day vs Team AVG (spostato qui da Load Management) ---
+function mcRefreshMD(){
+  const sel=[...mcSelectedPlayers],kpis=[...mcSelectedKpis];
+  if(!sel.length||!kpis.length)return mcEmpty('Seleziona almeno un giocatore e almeno una misura per il confronto Match Day vs Team AVG.');
+  const players=sel.filter(p=>p!=='Team AVG');
+  const isMatch=r=>r['NEXT MD']===0&&r['SESSION TYPE']==='M';
+  const val=(pl,w,k)=>sumK(D.filter(r=>r.PLAYER===pl&&r.WEEK===w&&isMatch(r)),k);
+  let html='<div id="mcCharts"></div>';
+  const info=[];
+  kpis.forEach((kpi,ki)=>{
+    const ws=gW().filter(w=>[...players,'Team AVG'].some(pl=>val(pl,w,kpi)!=null));
+    info.push({kpi,ws});
+    html+=`<div class="table-wrap" style="margin-bottom:18px;"><div class="tw-header"><h3>${kpiLabel(kpi)} — Match Day</h3><span class="info">Totale della partita per settimana</span></div><div style="overflow-x:auto;"><table class="dt"><thead><tr><th>Settimana</th>${players.map(p=>`<th>${p}</th>`).join('')}<th>Team AVG</th></tr></thead><tbody>`+
+      (ws.length?ws.map(w=>`<tr><td class="pn">S${w}</td>${players.map(p=>{const v=val(p,w,kpi);return`<td>${v!=null?fm(v,kpiDecimals(kpi)):'—'}</td>`;}).join('')}<td>${(v=>v!=null?fm(v,kpiDecimals(kpi)):'—')(val('Team AVG',w,kpi))}</td></tr>`).join(''):`<tr><td colspan="${players.length+2}" style="text-align:center;color:var(--text2)">Nessuna partita con dati</td></tr>`)+
+      '</tbody></table></div></div>';
+  });
+  document.getElementById('mcContent').innerHTML=html;
+  Object.keys(mcCharts).forEach(k=>mcCharts[k].destroy());mcCharts={};
+  const wrap=document.getElementById('mcCharts');
+  info.forEach(({kpi,ws},ki)=>{
+    const box=document.createElement('div');box.className='chart-box';box.style.marginBottom='18px';
+    box.innerHTML=`<h3>${kpiLabel(kpi)} — Match Day vs Team AVG</h3><div class="chart-canvas-wrap" style="height:320px"><canvas id="mcChart_${ki}"></canvas></div>`;
+    wrap.appendChild(box);
+    const ds=players.map((pl,pi)=>({label:pl,data:ws.map(w=>val(pl,w,kpi)),backgroundColor:MC_COLORS[pi%MC_COLORS.length]+'99',borderColor:MC_COLORS[pi%MC_COLORS.length],borderWidth:1,borderRadius:3}));
+    ds.push({label:'Team AVG',data:ws.map(w=>val('Team AVG',w,kpi)),backgroundColor:'rgba(124,58,237,.35)',borderColor:'#7C3AED',borderWidth:1,borderRadius:3});
+    mcCharts[kpi]=new Chart(document.getElementById('mcChart_'+ki),{type:'bar',data:{labels:ws.map(w=>'S'+w),datasets:ds},options:mcChartOpts()});
+  });
+}
 
 // --- Allenamento vs Allenamento (due sedute qualsiasi) ---
 function mcRefreshSessions(){
