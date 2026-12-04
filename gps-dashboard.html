@@ -1481,7 +1481,7 @@ function modPosCoef(c){
   const xs=c.scales.x;if(!xs)return;
   const n=sessions.length,cw=c.chartArea.width/n,iw=Math.max(34,Math.min(70,cw-10));
   if(bar.children.length!==n){
-    bar.innerHTML=sessions.map(s=>`<div data-i="${s.idx}" style="position:absolute;top:4px;pointer-events:auto"><input type="number" min="0" max="100" step="0.5" value="${weights[s.idx]||0}" title="Coefficiente % seduta ${s.idx}" style="width:100%;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;text-align:center;padding:4px 2px;border:1.5px solid #0891B2;border-radius:6px;color:#0e7490;background:#fff" onchange="modSetWeight('${kpi}',${s.idx},this.value)"><span style="position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:2px;font-size:11px;color:var(--text2)">%</span>${s.actual!=null?`<button onclick="modSnapWeights(${s.idx})" title="Calamita al carico effettivo di questo giorno" style="position:absolute;left:calc(100% + 20px);top:50%;transform:translateY(-50%);border:1px solid #0891B2;background:#fff;border-radius:6px;font-size:13px;line-height:1;padding:3px 5px;cursor:pointer">🧲</button>`:''}</div>`).join('');
+    bar.innerHTML=sessions.map(s=>`<div data-i="${s.idx}" style="position:absolute;top:4px;pointer-events:auto"><input type="number" min="0" max="100" step="0.5" value="${weights[s.idx]||0}" title="Coefficiente % seduta ${s.idx}" style="width:100%;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;text-align:center;padding:4px 2px;border:1.5px solid #DC2626;border-radius:6px;color:#DC2626;background:#fff" onchange="modSetWeight('${kpi}',${s.idx},this.value)"><span style="position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:2px;font-size:11px;color:var(--text2)">%</span>${s.actual!=null?`<button onclick="modSnapWeights(${s.idx})" title="Calamita al carico effettivo di questo giorno" style="position:absolute;left:calc(100% + 20px);top:50%;transform:translateY(-50%);border:1px solid #DC2626;background:#fff;border-radius:6px;font-size:13px;line-height:1;padding:3px 5px;cursor:pointer">🧲</button>`:''}</div>`).join('');
   }
   [...bar.children].forEach((d,i)=>{
     const cx=xs.getPixelForValue(i);
@@ -1762,15 +1762,15 @@ function modRefresh(){
 
   if(modCh)modCh.destroy();
   const ds=[
-    {type:'bar',label:subj,data:actual,backgroundColor:'rgba(220,38,38,.6)',borderRadius:3,order:4}
+    {type:'bar',label:subj,data:actual,backgroundColor:'rgba(220,38,38,.6)',borderColor:'rgba(220,38,38,.6)',pointStyle:'rect',borderRadius:3,order:4}
   ];
-  if(subj!=='Team AVG')ds.push({type:'line',label:'Team AVG (andamento medio)',data:teamLine,borderColor:'#059669',backgroundColor:'#059669',borderWidth:2,pointRadius:3,pointBackgroundColor:'#059669',tension:.3,fill:false,spanGaps:true,order:3});
-  ds.push({type:'line',label:'Target giornaliero',data:targetLine,showLine:false,pointStyle:'line',pointRadius:16,pointBorderWidth:3,pointBorderColor:'#0891B2',rotation:90,order:2});
+  if(subj!=='Team AVG')ds.push({type:'line',label:'Team AVG (andamento medio)',data:teamLine,borderColor:'#2563EB',backgroundColor:'#2563EB',borderWidth:1.5,borderDash:[6,4],pointStyle:'line',pointRadius:2,pointBackgroundColor:'#2563EB',pointBorderColor:'#2563EB',tension:.3,fill:false,spanGaps:true,order:3});
+  ds.push({type:'line',label:'Target giornaliero',data:targetLine,showLine:false,borderColor:'#0891B2',backgroundColor:'#0891B2',pointStyle:'line',pointRadius:16,pointBorderWidth:1.5,pointBackgroundColor:'#0891B2',pointBorderColor:'#0891B2',rotation:90,order:2});
   ds.push({type:'line',label:'Target adattato',data:adaptiveTarget,showLine:false,pointStyle:'rectRot',pointRadius:7,pointBackgroundColor:'#059669',pointBorderColor:'#fff',pointBorderWidth:2,order:1});
   ds.push({type:'line',label:'Media storica stesso MD- (stesso N. allenamenti)',data:histLine,showLine:false,pointStyle:'rectRot',pointRadius:7,pointBackgroundColor:'#F59E0B',pointBorderColor:'#fff',pointBorderWidth:2,order:1});
   modCoefState={kpi:key,sessions,weights,pred:res.pred,nTrain};
   document.getElementById('modCoefBar').innerHTML='';
-  modCh=new Chart(document.getElementById('modChart'),{type:'bar',data:{labels,datasets:ds},plugins:[{id:'coefPos',afterLayout(c){modPosCoef(c);}}],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:46}},plugins:{legend:{position:'bottom',labels:{color:'#6B7280',font:{family:'DM Sans',size:11}}}},scales:{x:{ticks:{color:'#6B7280',font:{size:10}},grid:{color:'#E5E7EB'}},y:{ticks:{color:'#6B7280',font:{family:'DM Sans',size:10}},grid:{color:'#E5E7EB'}}}}});
+  modCh=new Chart(document.getElementById('modChart'),{type:'bar',data:{labels,datasets:ds},plugins:[{id:'coefPos',afterLayout(c){modPosCoef(c);}}],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:46}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:26,boxHeight:10,color:'#6B7280',font:{family:'DM Sans',size:11}}}},scales:{x:{ticks:{color:'#6B7280',font:{size:10}},grid:{color:'#E5E7EB'}},y:{ticks:{color:'#6B7280',font:{family:'DM Sans',size:10}},grid:{color:'#E5E7EB'}}}}});
 
   modPosCoef(modCh);
   modRenderPlayers(kpi,wk,nTrain,sessType,statusFilter,ampm,subj);
