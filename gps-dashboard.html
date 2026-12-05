@@ -18,6 +18,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script src="theme.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GPS Performance Dashboard</title>
@@ -190,8 +191,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
       <button class="nav-tab" onclick="showPage('matchcompare')">Compare</button>
       <button class="nav-tab" onclick="showPage('modulazione')">Load Management</button>
     </div>
-    <button class="nav-tab" onclick="showPage('relazione')" style="margin-left:22px;border-radius:8px;border:1px solid var(--border);">Load Relationships</button>
-    <button class="nav-tab" onclick="showPage('report')" style="margin-left:8px;border-radius:8px;border:1px solid var(--border);">Report</button>
+    <button class="nav-tab" onclick="showPage('report')" style="margin-left:22px;border-radius:8px;border:1px solid var(--border);">Report</button>
   </div>
   <div class="topbar-right" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
     <div class="site-menu" style="position:relative;">
@@ -212,34 +212,6 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
 
 <!-- ==================== PAGE: PLAYER ==================== -->
 <!-- ==================== PAGE: RELAZIONE CARICHI ==================== -->
-<div class="page" id="pagRelazione">
-  <div class="rel-intro">
-    <h3 style="font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">Relazione tra carico esterno (TL GPS), carico interno (TL sRPE) e FC media</h3>
-    <p style="font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text2);margin:0">TL sRPE = RPE × durata (min), calcolato automaticamente da sRPE e MIN gia' presenti nel dataset. Come carico esterno GPS si usa <b>TLGPST</b> (la colonna "TL" nel dataset coincide numericamente con sRPE×MIN, quindi non e' utilizzabile come termine di confronto indipendente). Analisi su tutto lo storico disponibile (nessun filtro periodo, come nel foglio di riferimento).</p>
-  </div>
-  <div class="cards-row" id="relCards"></div>
-  <div class="table-wrap"><div class="tw-header"><h3>Come leggere i valori di correlazione (r di Pearson)</h3></div>
-    <div style="padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:12.5px;color:var(--text);line-height:1.9">
-      <div><b style="color:var(--green)">r &gt; 0.7</b> — relazione forte: i due indicatori si muovono in modo coerente</div>
-      <div><b style="color:var(--warn)">r 0.4 – 0.7</b> — relazione moderata: coerenza parziale, normale tra carico interno ed esterno</div>
-      <div><b style="color:var(--accent)">r &lt; 0.4</b> — relazione debole: i due indicatori misurano aspetti diversi dello sforzo</div>
-      <div style="margin-top:8px">Il rapporto TL GPS / TL sRPE che scende nel tempo per lo stesso giocatore, a parita' di lavoro esterno, puo' indicare fatica accumulata.</div>
-      <div>Servono almeno 15-20 sessioni per correlazioni affidabili: con pochi dati questi valori sono solo indicativi.</div>
-    </div>
-  </div>
-  <div class="filters-row" style="margin-bottom:0;">
-    <div class="kpi-group-field" style="min-width:220px;">
-      <label>Giocatore</label>
-      <div class="kpi-ms-btn" id="relPlayerBtn"><span class="kpi-ms-summary">Nessuno selezionato</span><span class="kpi-ms-arrow">▾</span></div>
-      <div class="kpi-ms-panel" id="relPlayerPanel"></div>
-    </div>
-  </div>
-  <div class="chart-box">
-    <h3>Andamento Settimanale — Rapporto TLGPST / TL sRPE</h3>
-    <div class="chart-canvas-wrap" style="height:360px"><canvas id="relRatioChart"></canvas></div>
-  </div>
-  <div class="table-wrap"><div class="tw-header"><h3>Analisi per giocatore</h3><span class="info" id="relTblInfo"></span></div><div style="overflow-x:auto;max-height:600px;overflow-y:auto;"><table class="dt" id="relMainTbl"></table></div></div>
-</div>
 
 <!-- ==================== PAGE: MODULAZIONE DEL CARICO ==================== -->
 <div class="page" id="pagModulazione">
@@ -271,6 +243,36 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
   <div class="table-wrap" id="modPlWrap"><div class="tw-header"><h3>Giocatori — Previsione settimanale</h3></div>
     <p style="font-family:'DM Sans',sans-serif;font-size:11.5px;color:var(--text2);padding:0 12px 8px">Per ogni giocatore la previsione puo' essere <b>Auto</b> (pesi in base al numero di allenamenti previsti) oppure <b>Personalizzata</b> (modifichi i pesi W1 sett. precedente, W2 target, W3 media 5 sett., W4 stesso N° sessioni). Clicca sul nome per vederlo nei grafici sopra.</p>
     <div style="overflow-x:auto"><table class="dt" id="modPlayersTbl"></table></div>
+  </div>
+  <!-- ===== LOAD RELATIONSHIPS (ex pagina separata) ===== -->
+  <div id="relSection" style="margin-top:32px;border-top:2px solid var(--border);padding-top:20px">
+  <h2 style="font-family:'DM Sans',sans-serif;font-size:17px;font-weight:800;margin-bottom:12px"><span class="dot" style="background:var(--blue)"></span>Load Relationships</h2>
+  <div class="rel-intro">
+    <h3 style="font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">Relazione tra carico esterno (TL GPS), carico interno (TL sRPE) e FC media</h3>
+    <p style="font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text2);margin:0">TL sRPE = RPE × durata (min), calcolato automaticamente da sRPE e MIN gia' presenti nel dataset. Come carico esterno GPS si usa <b>TLGPST</b> (la colonna "TL" nel dataset coincide numericamente con sRPE×MIN, quindi non e' utilizzabile come termine di confronto indipendente). Analisi su tutto lo storico disponibile (nessun filtro periodo, come nel foglio di riferimento).</p>
+  </div>
+  <div class="cards-row" id="relCards"></div>
+  <div class="table-wrap"><div class="tw-header"><h3>Come leggere i valori di correlazione (r di Pearson)</h3></div>
+    <div style="padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:12.5px;color:var(--text);line-height:1.9">
+      <div><b style="color:var(--green)">r &gt; 0.7</b> — relazione forte: i due indicatori si muovono in modo coerente</div>
+      <div><b style="color:var(--warn)">r 0.4 – 0.7</b> — relazione moderata: coerenza parziale, normale tra carico interno ed esterno</div>
+      <div><b style="color:var(--accent)">r &lt; 0.4</b> — relazione debole: i due indicatori misurano aspetti diversi dello sforzo</div>
+      <div style="margin-top:8px">Il rapporto TL GPS / TL sRPE che scende nel tempo per lo stesso giocatore, a parita' di lavoro esterno, puo' indicare fatica accumulata.</div>
+      <div>Servono almeno 15-20 sessioni per correlazioni affidabili: con pochi dati questi valori sono solo indicativi.</div>
+    </div>
+  </div>
+  <div class="filters-row" style="margin-bottom:0;">
+    <div class="kpi-group-field" style="min-width:220px;">
+      <label>Giocatore</label>
+      <div class="kpi-ms-btn" id="relPlayerBtn"><span class="kpi-ms-summary">Nessuno selezionato</span><span class="kpi-ms-arrow">▾</span></div>
+      <div class="kpi-ms-panel" id="relPlayerPanel"></div>
+    </div>
+  </div>
+  <div class="chart-box">
+    <h3>Andamento Settimanale — Rapporto TLGPST / TL sRPE</h3>
+    <div class="chart-canvas-wrap" style="height:360px"><canvas id="relRatioChart"></canvas></div>
+  </div>
+  <div class="table-wrap"><div class="tw-header"><h3>Analisi per giocatore</h3><span class="info" id="relTblInfo"></span></div><div style="overflow-x:auto;max-height:600px;overflow-y:auto;"><table class="dt" id="relMainTbl"></table></div></div>
   </div>
 </div>
 
@@ -632,6 +634,7 @@ let staffUnlocked = true;
 
 function showPage(p){
   if(p==='player')p='modulazione'; // la vecchia pagina Players e' stata unita a Load Management
+  if(p==='relazione')p='modulazione'; // Load Relationships e' ora una sezione di Load Management
   if(p==='team')p='teamstaff';     // la pagina Team pubblica e' stata tolta: Team = ex Team (Staff)
   if((p==='teamstaff' || p==='relazione' || p==='modulazione' || p==='matchcompare' || p==='report') && !staffUnlocked){
     const pw = prompt("Inserisci la password per accedere a questa sezione:");
@@ -648,8 +651,7 @@ function showPage(p){
   const tab=document.querySelector('.nav-tab[onclick="showPage(\''+p+'\')"]');
   if(tab)tab.classList.add('active');
   if(p==='teamstaff'){document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
-  else if(p==='relazione'){document.getElementById('pagRelazione').classList.add('active');relRefresh();}
-  else if(p==='modulazione'){document.getElementById('pagModulazione').classList.add('active');modRefresh();}
+  else if(p==='modulazione'){document.getElementById('pagModulazione').classList.add('active');modRefresh();relRefresh();}
   else if(p==='report'){document.getElementById('pagReport').classList.add('active');repInit();}
   else if(p==='matchcompare'){document.getElementById('pagMatchCompare').classList.add('active');mcRefresh();}
   else{document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
@@ -1476,7 +1478,7 @@ function modPosCoef(c){
   const xs=c.scales.x;if(!xs)return;
   const n=sessions.length,cw=c.chartArea.width/n,iw=Math.max(34,Math.min(70,cw-10));
   if(bar.children.length!==n){
-    bar.innerHTML=sessions.map(s=>`<div data-i="${s.idx}" style="position:absolute;top:4px;pointer-events:auto"><input type="number" min="0" max="100" step="0.5" value="${weights[s.idx]||0}" title="Coefficiente % seduta ${s.idx}" style="width:100%;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;text-align:center;padding:4px 2px;border:1.5px solid #DC2626;border-radius:6px;color:#DC2626;background:#fff" onchange="modSetWeight('${kpi}',${s.idx},this.value)"><span style="position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:2px;font-size:11px;color:var(--text2)">%</span>${s.actual!=null?`<button onclick="modSnapWeights(${s.idx})" title="Calamita al carico effettivo di questo giorno" style="position:absolute;left:calc(100% + 20px);top:50%;transform:translateY(-50%);border:1px solid #DC2626;background:#fff;border-radius:6px;font-size:13px;line-height:1;padding:3px 5px;cursor:pointer">🧲</button>`:''}</div>`).join('');
+    bar.innerHTML=sessions.map(s=>`<div data-i="${s.idx}" style="position:absolute;top:4px;pointer-events:auto"><input type="number" min="0" max="100" step="0.5" value="${weights[s.idx]||0}" title="Coefficiente % seduta ${s.idx}" style="width:100%;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;text-align:center;padding:4px 2px;border:1.5px solid #DC2626;border-radius:6px;color:#DC2626;background:var(--bg2)" onchange="modSetWeight('${kpi}',${s.idx},this.value)"><span style="position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:2px;font-size:11px;color:var(--text2)">%</span>${s.actual!=null?`<button onclick="modSnapWeights(${s.idx})" title="Calamita al carico effettivo di questo giorno" style="position:absolute;left:calc(100% + 20px);top:50%;transform:translateY(-50%);border:1px solid #DC2626;background:var(--bg2);border-radius:6px;font-size:13px;line-height:1;padding:3px 5px;cursor:pointer">🧲</button>`:''}</div>`).join('');
   }
   [...bar.children].forEach((d,i)=>{
     const cx=xs.getPixelForValue(i);

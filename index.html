@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Performance Hub</title>
+<script>try{var _t=localStorage.getItem('hubTheme');if(_t==='night')document.documentElement.setAttribute('data-theme','night');}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c8102e">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,7 +18,21 @@
   --text:#1F2937;--text2:#6B7280;
   --accent:#C8102E;--accent2:#8C0F22;--accent-light:#FEE2E2;
   --ink:#141312;
+  --t:132px;--o:142px;
 }
+[data-theme="night"]{
+  --bg:#0F1115;--bg2:#1A1D24;--border:#2B303A;
+  --text:#E7E9EE;--text2:#9AA3B2;
+  --accent:#FF4D63;--accent2:#E0314A;--accent-light:rgba(255,77,99,.16);
+  --ink:#F3F4F6;
+}
+[data-theme="night"] .tile{box-shadow:0 4px 14px rgba(0,0,0,.45);}
+[data-theme="night"] .tile:hover{box-shadow:0 14px 28px rgba(0,0,0,.6);}
+[data-theme="night"] .center-logo img{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 8px rgba(255,255,255,.18));}
+.theme-toggle{position:fixed;top:14px;right:14px;z-index:10;display:flex;border:1px solid var(--border);border-radius:999px;background:var(--bg2);padding:3px;gap:2px;box-shadow:0 2px 8px rgba(20,18,17,.08)}
+.theme-toggle button{border:0;background:transparent;color:var(--text2);font:600 12px 'DM Sans',sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.theme-toggle button.on{background:var(--accent);color:#fff}
+body,.tile{transition:background-color .25s,color .25s,border-color .25s}
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;}
 body{
@@ -28,8 +43,8 @@ body{
 
 .radial-wrap{
   position:relative;
-  width:min(560px, 92vw);
-  height:min(560px, 92vw);
+  width:min(450px, 92vw);
+  height:min(450px, 92vw);
   display:flex;align-items:center;justify-content:center;
   margin-bottom:8px;
 }
@@ -45,7 +60,7 @@ body{
 
 .tile{
   position:absolute;top:50%;left:50%;
-  width:132px;height:132px;
+  width:var(--t);height:var(--t);
   border-radius:50%;
   background:var(--bg2);border:1px solid var(--border);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -63,15 +78,15 @@ body{
 .tile .tile-title{font-size:12.5px;font-weight:800;color:var(--accent);line-height:1.15;}
 
 /* posizioni: alto, destra, basso, sinistra rispetto al centro */
-.tile.pos-top{transform:translate(-50%, calc(-50% - 168px));}
-.tile.pos-right{transform:translate(calc(-50% + 168px), -50%);}
-.tile.pos-bottom{transform:translate(-50%, calc(-50% + 168px));}
-.tile.pos-left{transform:translate(calc(-50% - 168px), -50%);}
+.tile.pos-top{transform:translate(-50%, calc(-50% - var(--o)));}
+.tile.pos-right{transform:translate(calc(-50% + var(--o)), -50%);}
+.tile.pos-bottom{transform:translate(-50%, calc(-50% + var(--o)));}
+.tile.pos-left{transform:translate(calc(-50% - var(--o)), -50%);}
 
-.tile.pos-top:hover{transform:translate(-50%, calc(-50% - 168px)) scale(1.06);}
-.tile.pos-right:hover{transform:translate(calc(-50% + 168px), -50%) scale(1.06);}
-.tile.pos-bottom:hover{transform:translate(-50%, calc(-50% + 168px)) scale(1.06);}
-.tile.pos-left:hover{transform:translate(calc(-50% - 168px), -50%) scale(1.06);}
+.tile.pos-top:hover{transform:translate(-50%, calc(-50% - var(--o))) scale(1.06);}
+.tile.pos-right:hover{transform:translate(calc(-50% + var(--o)), -50%) scale(1.06);}
+.tile.pos-bottom:hover{transform:translate(-50%, calc(-50% + var(--o))) scale(1.06);}
+.tile.pos-left:hover{transform:translate(calc(-50% - var(--o)), -50%) scale(1.06);}
 
 footer{
   margin-top:8px;padding-top:20px;text-align:center;
@@ -80,14 +95,22 @@ footer{
 footer .footer-logo{font-weight:700;color:var(--ink);}
 
 @media(max-width:640px){
-  .radial-wrap{width:100%;height:auto;position:static;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;justify-items:center;}
-  .center-logo{grid-column:1 / -1;margin-bottom:8px;}
-  .tile{position:static;transform:none !important;width:120px;height:120px;}
-  .tile:hover{transform:scale(1.05) !important;}
+  :root{--t:min(29vw,124px);--o:calc(var(--t) * 1.08);}
+  .radial-wrap{width:calc(var(--t) * 3.2);height:calc(var(--t) * 3.2);}
+  .center-logo img{width:calc(var(--t) * .62);}
+  .center-logo small{font-size:9px;letter-spacing:.1em;}
+  .tile{padding:6px;gap:5px;}
+  .tile .icon{width:30px;height:30px;}
+  .tile .tile-title{font-size:10.5px;}
 }
 </style>
 </head>
 <body>
+
+<div class="theme-toggle" role="group" aria-label="Tema">
+  <button type="button" id="th-day" onclick="setTheme('day')">☀ Day</button>
+  <button type="button" id="th-night" onclick="setTheme('night')">☾ Night</button>
+</div>
 
 <div class="radial-wrap">
   <div class="center-logo">
@@ -122,6 +145,15 @@ footer .footer-logo{font-weight:700;color:var(--ink);}
 
 <script>
 document.getElementById('year').textContent = new Date().getFullYear();
+function setTheme(m){
+  var night=m==='night';
+  if(night)document.documentElement.setAttribute('data-theme','night');else document.documentElement.removeAttribute('data-theme');
+  document.getElementById('th-day').classList.toggle('on',!night);
+  document.getElementById('th-night').classList.toggle('on',night);
+  var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute('content',night?'#0F1115':'#c8102e');
+  try{localStorage.setItem('hubTheme',m);}catch(e){}
+}
+setTheme(document.documentElement.getAttribute('data-theme')==='night'?'night':'day');
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(console.error);

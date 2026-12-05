@@ -1,7 +1,7 @@
 // A.C. Carpi — Service Worker
 // Bump this version string whenever you update any cached file,
 // otherwise users will keep seeing the old cached version.
-const CACHE_NAME = 'ac-carpi-v6';
+const CACHE_NAME = 'ac-carpi-v7';
 
 const APP_SHELL = [
   './',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './team-public.html',
   './players%20database.html',
   './training-log.html',
+  './theme.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
