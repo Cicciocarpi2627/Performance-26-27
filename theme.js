@@ -28,7 +28,7 @@
    'html[data-theme="night"] #sidebar{background:var(--sidebar)}'+
    'html[data-theme="night"] .sb-item:hover,html[data-theme="night"] .sb-item.active-osteo,html[data-theme="night"] .sb-item.active-perf,html[data-theme="night"] .pill-perf,html[data-theme="night"] .es-link,html[data-theme="night"] .tag-purple{background:rgba(200,16,46,.2)}'+
    'html[data-theme="night"] .btn-danger:hover{background:rgba(220,38,38,.25)}'+
-   'html[data-theme="night"] .tag-gray,html[data-theme="night"] .tabs,html[data-theme="night"] .es-img,html[data-theme="night"] .es-builder,html[data-theme="night"] thead,html[data-theme="night"] tbody tr:hover,html[data-theme="night"] table.tt th{background:var(--bg3)}'+
+   'html[data-theme="night"] .tag-gray,html[data-theme="night"] .tabs,html[data-theme="night"] .es-img,html[data-theme="night"] .es-builder,html[data-theme="night"] thead,html[data-theme="night"] tbody tr:hover,html[data-theme="night"] table.tt th,html[data-theme="night"] table.injt th{background:var(--bg3)}'+
    'html[data-theme="night"] .tab.on-osteo,html[data-theme="night"] .tab.on-perf,html[data-theme="night"] .inp:focus,html[data-theme="night"] .gsi-btn,html[data-theme="night"] .tt-wrap,html[data-theme="night"] .scheda-view,html[data-theme="night"] #player-home .ph-rep select,html[data-theme="night"] #player-home .ph-rep button{background:var(--bg2);color:var(--text)}'+
    'html[data-theme="night"] img:not([src*="logo"]){opacity:.92}'+
    '#hubThemeBtn{position:fixed;right:14px;bottom:14px;z-index:99999;border:1px solid var(--border,#E5E7EB);background:var(--bg2,#fff);color:var(--text,#1F2937);font:700 12px "DM Sans",Inter,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}'+

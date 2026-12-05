@@ -464,6 +464,10 @@ textarea.inp{resize:vertical;min-height:65px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 8.5h3.5l1.5-2 2.5 5 1.5-2h3.5"/></svg>
     Injury
   </div>
+  <div class="sb-item" id="nav-injtab" onclick="setView('injtab',this,'perf')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/><path d="M14 14h4M16 12v4"/></svg>
+    Injury Tab
+  </div>
 
   <div class="sb-divider"></div>
   <div class="sb-section">Resource</div>
@@ -667,6 +671,51 @@ textarea.inp{resize:vertical;min-height:65px}
         </div>
         <div class="tt-wrap"><table class="tt"><thead><tr id="tt-test-head"></tr></thead><tbody id="tt-test-body"></tbody></table></div>
       </div>
+    </div>
+
+    <!-- ═══ VIEW INJURY TAB ═══ -->
+    <div id="view-injtab" class="view">
+      <datalist id="injt-desc"><option value="trauma diretto"><option value="trauma indiretto"><option value="non traumatico"></datalist>
+      <style>
+        .injt-wrap{border:1px solid var(--border);border-radius:10px;overflow:auto;max-height:62vh;background:var(--surface,#fff);margin-bottom:14px}
+        table.injt{border-collapse:collapse;font-size:12.5px;min-width:1500px;width:100%}
+        table.injt th{position:sticky;top:0;background:#F3F4F6;text-align:left;padding:8px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--border);z-index:1;white-space:nowrap}
+        table.injt td{padding:3px 5px;border-bottom:1px solid var(--border);vertical-align:middle}
+        table.injt .injt-in{padding:5px 6px;font-size:12.5px;min-width:90px;width:100%}
+        table.injt td.injt-dur{text-align:center;font-weight:700;color:var(--muted)}
+      </style>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 style="font-size:18px;font-weight:700">Injury Tab</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:3px">Injury sheet for the whole squad — every row is linked to the player's profile (Injury page)</p>
+        </div>
+      </div>
+      <details style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--surface,#fff)">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">📋 Import from Excel</summary>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px">
+          <label class="btn btn-perf" style="cursor:pointer">Choose the Excel file (sheet “infortuni”)<input type="file" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="injImportFile(this)"></label>
+          <span style="font-size:12px;color:var(--muted)">or paste the copied rows below</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:8px 0">In Excel select the cells (PLAYER … OFFICIAL MATCHES, with or without the header row), copy (Ctrl+C) and paste here. Columns must follow the sheet order. Dates without year (e.g. 29-lug) use the season start year below.</p>
+        <textarea class="inp" id="injt-paste" rows="5" placeholder="figoli&#9;29-lug&#9;13-ago&#9;15&#9;elongazione bic. Fem.&#9;trauma indiretto&#9;muscolare&#9;hamstrings&#9;bicipite fem.&#9;allenamento&#9;no&#9;no&#9;3&#9;1" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+        <div style="display:flex;gap:10px;align-items:flex-end;margin-top:8px;flex-wrap:wrap">
+          <div class="fg-grp" style="min-width:150px"><label class="lbl">Season start year</label><input class="inp" type="number" id="injt-season" min="2000" max="2100"></div>
+          <button class="btn btn-perf" onclick="injImport()">Import rows</button>
+        </div>
+      </details>
+      <div id="injt-draft-wrap" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px">
+          <div style="font-weight:700;font-size:13px">New rows (not saved yet)</div>
+          <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="injDraft=[];renderInjuryTab()">Discard</button><button class="btn btn-perf" onclick="injSaveDraft()">Save to player profiles</button></div>
+        </div>
+        <div class="injt-wrap"><table class="injt"><thead><tr><th>Player</th><th>Start date</th><th>End date</th><th>Duration</th><th>Injury</th><th>Description</th><th>Type</th><th>Region</th><th>Muscle</th><th>Event</th><th>Recurrence</th><th>Contact</th><th>Friendlies out</th><th>Official matches out</th><th></th></tr></thead><tbody id="injt-draft-body"></tbody></table></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px"><select class="fsel" id="injt-filter" onchange="renderInjuryTab()" style="max-width:240px"><option value="">All players</option></select><span id="injt-count" style="font-size:12px;color:var(--muted)"></span></div>
+        <button class="btn btn-outline btn-sm" onclick="injAddRow()">+ Add row</button>
+      </div>
+      <div class="injt-wrap"><table class="injt"><thead><tr><th>Player</th><th>Start date</th><th>End date</th><th>Duration</th><th>Injury</th><th>Description</th><th>Type</th><th>Region</th><th>Muscle</th><th>Event</th><th>Recurrence</th><th>Contact</th><th>Friendlies out</th><th>Official matches out</th><th></th></tr></thead><tbody id="injt-body"></tbody></table></div>
+      <p style="font-size:12px;color:var(--muted)">Changes in the table are saved straight into each player's profile.</p>
     </div>
 
     <!-- ═══ VIEW INJURY ═══ -->
@@ -1059,7 +1108,7 @@ function setView(v,el,ctx){
   document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active-osteo','active-perf'));
   if(el)el.classList.add(ctx==='osteo'?'active-osteo':'active-perf');
   document.getElementById('topbar-title').textContent=
-    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Table':v==='injury'?'Injury':'Import Dati';
+    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Table':v==='injury'?'Injury':v==='injtab'?'Injury Tab':'Import Dati';
   const pill=document.getElementById('ctx-pill');
   const addBtn=document.getElementById('topbar-add');
   addBtn.style.display=v==='performance'?'none':'';
@@ -1085,6 +1134,7 @@ function setView(v,el,ctx){
   if(v==='gruppi')renderGroups();
   if(v==='antro')renderAntroView();
   if(v==='teamtable')renderTeamTable();
+  if(v==='injtab')renderInjuryTab();
   if(v==='injury')renderInjuryView();
 }
 
@@ -1698,6 +1748,143 @@ function ttSaveTest(){
   });
   if(!n){toast('No values to save');return}
   ttTest={};saveAll();renderTeamTable();toast(n+' test results saved ✓');
+}
+
+// ═══════════════════════════════════════════════
+// INJURY TAB: foglio infortuni (come l'Excel) collegato ai profili giocatore
+// ═══════════════════════════════════════════════
+var injDraft=[];
+var INJ_MONTHS={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12,jan:1,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,dec:12};
+function injNorm(s){return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();}
+function injSeasonStart(){
+  const v=parseInt((document.getElementById('injt-season')||{}).value);
+  if(v)return v;
+  const d=new Date();return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
+}
+function injParseDate(s){
+  s=String(s==null?'':s).trim();if(!s)return '';
+  let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+parseInt(s)*86400000);return d.toISOString().slice(0,10);}
+  const ss=injSeasonStart();
+  const fy=(y,mo)=>{if(y)return y<100?2000+y:y;return mo>=7?ss:ss+1;};
+  if((m=s.match(/^(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?$/))){const mo=+m[2];const y=fy(m[3]?+m[3]:0,mo);return y+'-'+('0'+mo).slice(-2)+'-'+('0'+m[1]).slice(-2);}
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-zàèéìòù]{3})[A-Za-z.]*(?:[\s\-](\d{2,4}))?$/))){const mo=INJ_MONTHS[injNorm(m[2])];if(mo){const y=fy(m[3]?+m[3]:0,mo);return y+'-'+('0'+mo).slice(-2)+'-'+('0'+m[1]).slice(-2);}}
+  return '';
+}
+function injDays(a,b){if(!a||!b)return '';const d=Math.round((new Date(b)-new Date(a))/86400000);return d>=0?String(d):'';}
+function injYN(v){return /^(si|sì|s|yes|y|true|1)$/i.test(String(v||'').trim())?'si':'no';}
+function injMatchPlayer(name){
+  const n=injNorm(name);if(!n)return null;
+  const ps=ttPlayers();
+  let c=ps.filter(p=>injNorm(p.cognome)===n);
+  if(c.length===1)return c[0].id;
+  if(!c.length)c=ps.filter(p=>injNorm(p.cognome+' '+p.nome)===n||injNorm(p.nome+' '+p.cognome)===n||injNorm(p.cognome).startsWith(n)||n.startsWith(injNorm(p.cognome)));
+  return c.length===1?c[0].id:null;
+}
+function injPlayerSel(selId,handler){
+  return '<select class="inp injt-in" onchange="'+handler+'"><option value="">— player —</option>'+ttPlayers().map(p=>`<option value="${p.id}"${p.id===selId?' selected':''}>${ttEsc(p.cognome)} ${ttEsc(p.nome)}</option>`).join('')+'</select>';
+}
+function injOpt(list,val){const l=list.slice();if(val&&l.indexOf(val)<0)l.push(val);return '<option value="">—</option>'+l.map(o=>`<option value="${ttEsc(o)}"${o===val?' selected':''}>${ttEsc(o)}</option>`).join('');}
+function injCells(r,pre){ // pre = 'injDraftSet(i,' oppure 'injRowSet(pid,idx,'
+  const f=(k,type,extra)=>`<input class="inp injt-in" type="${type}" value="${ttEsc(r[k])}" ${extra||''} onchange="${pre}'${k}',this.value)">`;
+  return `<td>${f('dataInizio','date')}</td><td>${f('dataFine','date')}</td><td class="injt-dur">${ttEsc(injDays(r.dataInizio,r.dataFine)||'—')}</td>
+  <td>${f('infortunio','text')}</td>
+  <td><input class="inp injt-in" list="injt-desc" value="${ttEsc(r.descrizione)}" onchange="${pre}'descrizione',this.value)"></td>
+  <td><select class="inp injt-in" onchange="${pre}'tipologia',this.value)">${injOpt(INJ_TIPOLOGIA,r.tipologia)}</select></td>
+  <td>${f('regione','text')}</td><td>${f('muscolo','text')}</td>
+  <td><select class="inp injt-in" onchange="${pre}'evento',this.value)">${injOpt(INJ_EVENTO,r.evento)}</select></td>
+  <td><select class="inp injt-in" onchange="${pre}'recidiva',this.value)"><option value="no"${r.recidiva!=='si'?' selected':''}>no</option><option value="si"${r.recidiva==='si'?' selected':''}>si</option></select></td>
+  <td><select class="inp injt-in" onchange="${pre}'contatto',this.value)"><option value="no"${r.contatto!=='si'?' selected':''}>no</option><option value="si"${r.contatto==='si'?' selected':''}>si</option></select></td>
+  <td>${f('amichevoliOut','number','min="0" style="width:70px"')}</td><td>${f('ufficialiOut','number','min="0" style="width:70px"')}</td>`;
+}
+function renderInjuryTab(){
+  const d=document.getElementById('injt-season');if(d&&!d.value)d.value=injSeasonStart();
+  // draft
+  document.getElementById('injt-draft-wrap').style.display=injDraft.length?'':'none';
+  document.getElementById('injt-draft-body').innerHTML=injDraft.map((r,i)=>`<tr${r.pid?'':' style="background:rgba(220,38,38,.08)"'}><td>${injPlayerSel(r.pid,`injDraftSet(${i},'pid',this.value)`)}${r.pid?'':`<div style="font-size:10px;color:#DC2626">${ttEsc(r.nameRaw||'')} · not matched</div>`}</td>${injCells(r,`injDraftSet(${i},`)}<td><button class="btn btn-outline btn-sm" onclick="injDraft.splice(${i},1);renderInjuryTab()">✕</button></td></tr>`).join('');
+  // esistenti
+  const filt=parseInt((document.getElementById('injt-filter')||{}).value)||0;
+  const sel=document.getElementById('injt-filter');
+  if(sel&&sel.options.length<=1){sel.innerHTML='<option value="">All players</option>'+ttPlayers().map(p=>`<option value="${p.id}">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</option>`).join('');}
+  const rows=[];
+  ttPlayers().forEach(p=>(p.infortuni||[]).forEach((inj,idx)=>{if(!filt||p.id===filt)rows.push({p,idx,inj});}));
+  rows.sort((a,b)=>(b.inj.dataInizio||'').localeCompare(a.inj.dataInizio||''));
+  document.getElementById('injt-count').textContent=rows.length+' injuries';
+  document.getElementById('injt-body').innerHTML=rows.map(({p,idx,inj})=>`<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</td>${injCells(inj,`injRowSet(${p.id},${idx},`)}<td><button class="btn btn-outline btn-sm" title="Delete" onclick="injRowDel(${p.id},${idx})">🗑</button></td></tr>`).join('')||'<tr><td colspan="15" style="color:var(--muted);padding:14px">No injuries yet — paste the rows copied from Excel or add a row</td></tr>';
+}
+function injBlank(){return {pid:null,nameRaw:'',dataInizio:'',dataFine:'',durata:'',infortunio:'',descrizione:'',tipologia:'',regione:'',muscolo:'',evento:'',recidiva:'no',contatto:'no',amichevoliOut:'',ufficialiOut:''};}
+function injAddRow(){injDraft.push(injBlank());renderInjuryTab();}
+function injDraftSet(i,k,v){const r=injDraft[i];if(!r)return;r[k]=k==='pid'?(parseInt(v)||null):v;if(k==='pid'||k==='dataInizio'||k==='dataFine')renderInjuryTab();}
+function injRowSet(pid,idx,k,v){
+  const p=paz.find(x=>x.id===pid);if(!p||!p.infortuni||!p.infortuni[idx])return;
+  const inj=p.infortuni[idx];inj[k]=v;inj.durata=injDays(inj.dataInizio,inj.dataFine);
+  ttPersist(p);saveAll();
+  if(k==='dataInizio'||k==='dataFine')renderInjuryTab();
+}
+function injRowDel(pid,idx){
+  const p=paz.find(x=>x.id===pid);if(!p||!p.infortuni)return;
+  if(!confirm('Delete this injury from '+p.cognome+' '+p.nome+'?'))return;
+  p.infortuni.splice(idx,1);ttPersist(p);saveAll();renderInjuryTab();
+}
+function injRowsToDraft(rows){
+  let n=0;
+  rows.forEach(c=>{
+    c=c.map(x=>x==null?'':String(x));
+    if(injNorm(c[0])==='player'||injNorm(c[0])==='giocatore')return;
+    if(!String(c[0]||'').trim())return;
+    const r=injBlank();
+    r.nameRaw=c[0].trim();r.pid=injMatchPlayer(c[0]);
+    r.dataInizio=injParseDate(c[1]);r.dataFine=injParseDate(c[2]);
+    r.infortunio=(c[4]||'').trim();r.descrizione=(c[5]||'').trim();r.tipologia=(c[6]||'').trim().toLowerCase();
+    r.regione=(c[7]||'').trim();r.muscolo=(c[8]||'').trim();r.evento=(c[9]||'').trim().toLowerCase();
+    r.recidiva=injYN(c[10]);r.contatto=injYN(c[11]);
+    r.amichevoliOut=String(parseInt(c[12])||0);r.ufficialiOut=String(parseInt(c[13])||0);
+    injDraft.push(r);n++;
+  });
+  return n;
+}
+function injImport(){
+  const lines=document.getElementById('injt-paste').value.split(/\r?\n/).filter(l=>l.trim());
+  const n=injRowsToDraft(lines.map(l=>l.split('\t')));
+  if(!n){toast('No rows recognised — copy the cells from Excel (with or without the header)');return}
+  document.getElementById('injt-paste').value='';
+  renderInjuryTab();toast(n+' rows ready — check them and press "Save to player profiles"');
+}
+function injLoadXlsxLib(){
+  return new Promise((res,rej)=>{
+    if(window.XLSX)return res();
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=res;s.onerror=()=>rej(new Error('Excel library not loaded'));document.head.appendChild(s);
+  });
+}
+async function injImportFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  try{
+    await injLoadXlsxLib();
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const name=wb.SheetNames.find(n=>/infort|injur/i.test(n));
+    if(!name){toast('Sheet "infortuni" not found in this file');return}
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''});
+    const n=injRowsToDraft(rows);
+    if(!n){toast('No injury rows found in sheet "'+name+'"');return}
+    renderInjuryTab();toast(n+' rows read from "'+name+'" — check them and press "Save to player profiles"');
+  }catch(e){console.error(e);toast('Import failed: '+e.message);}
+  inp.value='';
+}
+function injSaveDraft(){
+  let ok=0,skip=0,upd=0;const keep=[];
+  injDraft.forEach(r=>{
+    const p=r.pid&&paz.find(x=>x.id===r.pid);
+    if(!p||!r.dataInizio||!r.infortunio.trim()){keep.push(r);skip++;return;}
+    p.infortuni=p.infortuni||[];
+    const rec={dataInizio:r.dataInizio,dataFine:r.dataFine,durata:injDays(r.dataInizio,r.dataFine),infortunio:r.infortunio.trim(),descrizione:r.descrizione,tipologia:r.tipologia,regione:r.regione,muscolo:r.muscolo,evento:r.evento,recidiva:r.recidiva,contatto:r.contatto,amichevoliOut:r.amichevoliOut,ufficialiOut:r.ufficialiOut};
+    const ex=p.infortuni.findIndex(i=>i.dataInizio===rec.dataInizio&&injNorm(i.infortunio)===injNorm(rec.infortunio));
+    if(ex>=0){p.infortuni[ex]=Object.assign({},p.infortuni[ex],rec);upd++;}else{p.infortuni.push(rec);ok++;}
+    ttPersist(p);
+  });
+  injDraft=keep;saveAll();renderInjuryTab();
+  toast(ok+' added, '+upd+' updated'+(skip?', '+skip+' rows incomplete (player, start date and injury are required)':''));
 }
 
 // ═══════════════════════════════════════════════
