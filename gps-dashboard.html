@@ -190,6 +190,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
       <button class="nav-tab active" onclick="showPage('teamstaff')">Team</button>
       <button class="nav-tab" onclick="showPage('matchcompare')">Compare</button>
       <button class="nav-tab" onclick="showPage('modulazione')">Load Management</button>
+      <button class="nav-tab" onclick="showPage('relazione')">Load Relationships</button>
     </div>
     <button class="nav-tab" onclick="showPage('report')" style="margin-left:22px;border-radius:8px;border:1px solid var(--border);">Report</button>
   </div>
@@ -244,9 +245,10 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
     <p style="font-family:'DM Sans',sans-serif;font-size:11.5px;color:var(--text2);padding:0 12px 8px">Per ogni giocatore la previsione puo' essere <b>Auto</b> (pesi in base al numero di allenamenti previsti) oppure <b>Personalizzata</b> (modifichi i pesi W1 sett. precedente, W2 target, W3 media 5 sett., W4 stesso N° sessioni). Clicca sul nome per vederlo nei grafici sopra.</p>
     <div style="overflow-x:auto"><table class="dt" id="modPlayersTbl"></table></div>
   </div>
-  <!-- ===== LOAD RELATIONSHIPS (ex pagina separata) ===== -->
-  <div id="relSection" style="margin-top:32px;border-top:2px solid var(--border);padding-top:20px">
-  <h2 style="font-family:'DM Sans',sans-serif;font-size:17px;font-weight:800;margin-bottom:12px"><span class="dot" style="background:var(--blue)"></span>Load Relationships</h2>
+</div>
+
+<!-- ==================== PAGE: RELAZIONE CARICHI ====================-->
+<div class="page" id="pagRelazione">
   <div class="rel-intro">
     <h3 style="font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">Relazione tra carico esterno (TL GPS), carico interno (TL sRPE) e FC media</h3>
     <p style="font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text2);margin:0">TL sRPE = RPE × durata (min), calcolato automaticamente da sRPE e MIN gia' presenti nel dataset. Come carico esterno GPS si usa <b>TLGPST</b> (la colonna "TL" nel dataset coincide numericamente con sRPE×MIN, quindi non e' utilizzabile come termine di confronto indipendente). Analisi su tutto lo storico disponibile (nessun filtro periodo, come nel foglio di riferimento).</p>
@@ -273,7 +275,6 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
     <div class="chart-canvas-wrap" style="height:360px"><canvas id="relRatioChart"></canvas></div>
   </div>
   <div class="table-wrap"><div class="tw-header"><h3>Analisi per giocatore</h3><span class="info" id="relTblInfo"></span></div><div style="overflow-x:auto;max-height:600px;overflow-y:auto;"><table class="dt" id="relMainTbl"></table></div></div>
-  </div>
 </div>
 
 <!-- ==================== PAGE: MATCH COMPARE ==================== -->
@@ -634,7 +635,6 @@ let staffUnlocked = true;
 
 function showPage(p){
   if(p==='player')p='modulazione'; // la vecchia pagina Players e' stata unita a Load Management
-  if(p==='relazione')p='modulazione'; // Load Relationships e' ora una sezione di Load Management
   if(p==='team')p='teamstaff';     // la pagina Team pubblica e' stata tolta: Team = ex Team (Staff)
   if((p==='teamstaff' || p==='relazione' || p==='modulazione' || p==='matchcompare' || p==='report') && !staffUnlocked){
     const pw = prompt("Inserisci la password per accedere a questa sezione:");
@@ -651,7 +651,8 @@ function showPage(p){
   const tab=document.querySelector('.nav-tab[onclick="showPage(\''+p+'\')"]');
   if(tab)tab.classList.add('active');
   if(p==='teamstaff'){document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
-  else if(p==='modulazione'){document.getElementById('pagModulazione').classList.add('active');modRefresh();relRefresh();}
+  else if(p==='modulazione'){document.getElementById('pagModulazione').classList.add('active');modRefresh();}
+  else if(p==='relazione'){document.getElementById('pagRelazione').classList.add('active');relRefresh();}
   else if(p==='report'){document.getElementById('pagReport').classList.add('active');repInit();}
   else if(p==='matchcompare'){document.getElementById('pagMatchCompare').classList.add('active');mcRefresh();}
   else{document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
