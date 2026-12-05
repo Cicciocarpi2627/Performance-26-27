@@ -276,6 +276,20 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
     <div class="chart-canvas-wrap" style="height:360px"><canvas id="relRatioChart"></canvas></div>
   </div>
   <div class="table-wrap"><div class="tw-header"><h3>Analisi per giocatore</h3><span class="info" id="relTblInfo"></span></div><div style="overflow-x:auto;max-height:600px;overflow-y:auto;"><table class="dt" id="relMainTbl"></table></div></div>
+  <div class="rel-intro" style="margin-top:28px">
+    <h3 style="font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">TQR e carico: stesso giorno e giorno prima</h3>
+    <p style="font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text2);margin:0">Correlazione tra il <b>TQR</b> di un giorno e la seduta dello <b>stesso giorno</b> (TL sRPE e TLGPST), e tra il TQR e il <b>sRPE del giorno prima</b> (aggiungo anche il TL sRPE del giorno prima). Un punto per giocatore e giorno: TQR medio, carichi sommati se ci sono AM e PM. Il "giorno prima" e' l'ultimo giorno di seduta, al massimo 3 giorni prima. Servono almeno 5 coppie.</p>
+  </div>
+  <div class="cards-row" id="relTqrCards"></div>
+  <div class="filters-row" style="margin-bottom:0;">
+    <div class="filter-group"><label>Relazione</label><select id="relTqrRel" onchange="relTqrRefresh()"></select></div>
+    <div class="filter-group"><label>Giocatore</label><select id="relTqrPl" onchange="relTqrRefresh()"></select></div>
+  </div>
+  <div class="chart-box">
+    <h3>TQR vs carico <span class="info" id="relTqrInfo" style="margin-left:8px"></span></h3>
+    <div class="chart-canvas-wrap" style="height:380px"><canvas id="relTqrChart"></canvas></div>
+  </div>
+  <div class="table-wrap"><div class="tw-header"><h3>Correlazione TQR / carico per giocatore</h3><span class="info">r di Pearson (numero di coppie)</span></div><div style="overflow-x:auto;"><table class="dt" id="relTqrTbl"></table></div></div>
 </div>
 
 <!-- ==================== PAGE: MATCH COMPARE ==================== -->
@@ -653,7 +667,7 @@ function showPage(p){
   if(tab)tab.classList.add('active');
   if(p==='teamstaff'){document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
   else if(p==='modulazione'){document.getElementById('pagModulazione').classList.add('active');modRefresh();}
-  else if(p==='relazione'){document.getElementById('pagRelazione').classList.add('active');relRefresh();}
+  else if(p==='relazione'){document.getElementById('pagRelazione').classList.add('active');relRefresh();relTqrRefresh();}
   else if(p==='report'){document.getElementById('pagReport').classList.add('active');repInit();}
   else if(p==='matchcompare'){document.getElementById('pagMatchCompare').classList.add('active');mcRefresh();}
   else{document.getElementById('pagTeamStaff').classList.add('active');tsRefresh();}
@@ -2129,6 +2143,100 @@ function mcRefreshWeeks(){
     });
     mcCharts[kpi]=new Chart(document.getElementById('mcChart_'+ki),{type:'bar',data:{labels,datasets:ds},options:mcChartOpts()});
   });
+}
+
+
+// ===== TQR vs carico: stesso giorno e giorno prima =====
+const REL_TQR=[
+  {k:'tl0',  lab:'TQR ↔ TL (stesso giorno)',        x:'TL sRPE del giorno', prev:false, src:'TL'},
+  {k:'gps0', lab:'TQR ↔ TLGPST (stesso giorno)',    x:'TLGPST del giorno',  prev:false, src:'TLGPST'},
+  {k:'srpe1',lab:'TQR ↔ sRPE (giorno prima)',       x:'sRPE del giorno prima', prev:true, src:'sRPE'},
+  {k:'tl1',  lab:'TQR ↔ TL sRPE (giorno prima)',    x:'TL sRPE del giorno prima', prev:true, src:'TL'}
+];
+let relTqrChart=null;
+function relTqrDays(){
+  // un punto per giocatore e giorno: TQR medio, TL e TLGPST sommati sulle sedute del giorno, sRPE medio
+  const by={};
+  D.forEach(r=>{
+    if(r.PLAYER==='Team AVG'||!r.PLAYER)return;
+    const o=(by[r.PLAYER]=by[r.PLAYER]||{})[r.DATA]=(by[r.PLAYER]||{})[r.DATA]||{tq:[],tl:[],gp:[],sr:[]};
+    by[r.PLAYER][r.DATA]=o;
+    if(r.TQR!=null)o.tq.push(r.TQR);
+    const tl=r.TL!=null?r.TL:(r.sRPE!=null&&r.MIN!=null?r.sRPE*r.MIN:null);
+    if(tl!=null)o.tl.push(tl);
+    if(r.TLGPST!=null)o.gp.push(r.TLGPST);
+    if(r.sRPE!=null)o.sr.push(r.sRPE);
+  });
+  const sum=a=>a.length?a.reduce((x,y)=>x+y,0):null,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const out={};
+  Object.keys(by).forEach(pl=>{
+    const dates=Object.keys(by[pl]).sort();
+    out[pl]=dates.map(d=>({d,TQR:avg(by[pl][d].tq),TL:sum(by[pl][d].tl),TLGPST:sum(by[pl][d].gp),sRPE:avg(by[pl][d].sr)}));
+  });
+  return out;
+}
+// coppie (x,y) per relazione: y = TQR del giorno; x = carico dello stesso giorno oppure del giorno di seduta precedente (max 3 giorni prima)
+function relTqrPairs(days,rel){
+  const pts=[];
+  days.forEach((cur,i)=>{
+    if(cur.TQR==null)return;
+    let src=cur;
+    if(rel.prev){
+      // ultimo giorno precedente con il valore di carico (i giorni di riposo senza dati vengono saltati), al massimo 3 giorni prima
+      let j=i-1;while(j>=0&&days[j][rel.src]==null)j--;
+      if(j<0)return;
+      if((new Date(cur.d)-new Date(days[j].d))/86400000>3)return;
+      src=days[j];
+    }
+    const x=src[rel.src];
+    if(x==null)return;
+    pts.push({x,y:cur.TQR,d:cur.d});
+  });
+  return pts;
+}
+function relTqrRefresh(){
+  const selR=document.getElementById('relTqrRel'),selP=document.getElementById('relTqrPl');
+  if(!selR.options.length){
+    selR.innerHTML=REL_TQR.map((r,i)=>`<option value="${i}">${r.lab}</option>`).join('');
+    selP.innerHTML='<option value="">Tutti i giocatori</option>'+gP().map(p=>`<option>${p}</option>`).join('');
+  }
+  const all=relTqrDays();
+  const rel=REL_TQR[+selR.value||0],plSel=selP.value;
+  const players=Object.keys(all).sort();
+  // card: r di squadra (coppie di tutti i giocatori) per ciascuna relazione
+  const MINN=5;
+  document.getElementById('relTqrCards').innerHTML=REL_TQR.map(rl=>{
+    const pts=[].concat(...players.map(p=>relTqrPairs(all[p],rl)));
+    const r=pts.length>=MINN?pearson(pts.map(a=>a.x),pts.map(a=>a.y)):null;
+    return `<div class="stat-card"><div class="card-label">${rl.lab}</div><div class="card-value" style="color:${corrColor(r)}">${fmR(r)}</div><div class="card-sub" style="font-size:11px;color:var(--text2)">${pts.length} coppie</div></div>`;
+  }).join('');
+  // scatter
+  const use=plSel?[plSel]:players;
+  const pts=[].concat(...use.map(p=>relTqrPairs(all[p]||[],rel).map(a=>({...a,pl:p}))));
+  const r=pts.length>=MINN?pearson(pts.map(a=>a.x),pts.map(a=>a.y)):null;
+  document.getElementById('relTqrInfo').textContent=(plSel||'Tutti')+' · r = '+fmR(r)+' · n = '+pts.length;
+  if(relTqrChart){relTqrChart.destroy();relTqrChart=null;}
+  const ds=[{type:'scatter',label:plSel||'Giocatori',data:pts.map(a=>({x:a.x,y:a.y,pl:a.pl,d:a.d})),backgroundColor:'rgba(220,38,38,.55)',pointRadius:4}];
+  if(r!=null){
+    const n=pts.length,mx=pts.reduce((a,b)=>a+b.x,0)/n,my=pts.reduce((a,b)=>a+b.y,0)/n;
+    let nu=0,de=0;pts.forEach(a=>{nu+=(a.x-mx)*(a.y-my);de+=(a.x-mx)**2;});
+    const b=de?nu/de:0,a0=my-b*mx,xs=pts.map(a=>a.x),x1=Math.min(...xs),x2=Math.max(...xs);
+    ds.push({type:'line',label:'Tendenza',data:[{x:x1,y:a0+b*x1},{x:x2,y:a0+b*x2}],borderColor:'#2563EB',borderWidth:1.5,borderDash:[6,4],pointRadius:0,fill:false});
+  }
+  const ax={ticks:{color:'#6B7280',font:{size:10}},grid:{color:'#E5E7EB'}};
+  relTqrChart=new Chart(document.getElementById('relTqrChart'),{data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#6B7280',font:{family:'DM Sans',size:11}}},tooltip:{callbacks:{label:c=>{const d=c.raw;return d.pl?`${d.pl} ${d.d}: ${rel.x} ${fm(d.x,1)} · TQR ${fm(d.y,1)}`:'';}}}},
+    scales:{x:{...ax,title:{display:true,text:rel.x,color:'#6B7280'}},y:{...ax,title:{display:true,text:'TQR del giorno',color:'#6B7280'}}}}});
+  // tabella per giocatore
+  let h='<thead><tr><th>Giocatore</th>'+REL_TQR.map(rl=>`<th>${rl.lab}</th>`).join('')+'<th>Giorni con TQR</th></tr></thead><tbody>';
+  players.forEach(p=>{
+    const nT=all[p].filter(x=>x.TQR!=null).length;
+    h+=`<tr><td class="pn">${p}</td>`+REL_TQR.map(rl=>{
+      const pp=relTqrPairs(all[p],rl),rr=pp.length>=MINN?pearson(pp.map(a=>a.x),pp.map(a=>a.y)):null;
+      return `<td style="color:${corrColor(rr)};font-weight:700">${fmR(rr)}<span style="font-weight:400;color:var(--text2);font-size:11px"> (${pp.length})</span></td>`;
+    }).join('')+`<td>${nT}</td></tr>`;
+  });
+  document.getElementById('relTqrTbl').innerHTML=h+'</tbody>';
 }
 
 
