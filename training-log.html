@@ -477,6 +477,7 @@
         <a href="strength-dashboard.html">Strength Dashboard</a>
         <a href="https://drive.google.com/drive/folders/1jM4WVviLTJWJDTNclVr1NRHuhQrA2msv" target="_blank" rel="noopener">Questionari</a>
         <a href="players%20database.html">Personal DB</a>
+        <a href="#" id="menuSignOut" style="color:var(--red);font-weight:600;border-top:1px solid var(--line,#e2dfdc)">Sign out</a>
       </div>
     </div>
     <div id="user-badge"></div>
@@ -1491,6 +1492,7 @@ const loginOverlay = document.getElementById('login-overlay');
 const appRoot = document.getElementById('app-root');
 const loginErr = document.getElementById('login-err');
 const userBadge = document.getElementById('user-badge');
+{const so=document.getElementById('menuSignOut');if(so)so.addEventListener('click',e=>{e.preventDefault();signOut(auth);});}
 
 document.getElementById('google-signin-btn').addEventListener('click', async () => {
   loginErr.textContent = '';
@@ -1549,9 +1551,7 @@ onAuthStateChanged(auth, async (user) => {
     appRoot.classList.remove('hidden');
     userBadge.innerHTML = `
       <img src="${user.photoURL || ''}" alt="">
-      <button id="signout-btn">Sign out</button>
     `;
-    document.getElementById('signout-btn').addEventListener('click', () => signOut(auth));
     startSync();
   } else {
     stopSync();

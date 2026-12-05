@@ -206,6 +206,7 @@ tr:hover td.pn,tr.team-row td.pn{background:inherit;}
         <a href="training-log.html" style="display:block;padding:11px 16px;font-size:13px;color:var(--text,#1F2937);text-decoration:none;border-bottom:1px solid var(--border,#E5E7EB);font-family:'DM Sans',sans-serif;">Training Log</a>
         <a href="https://drive.google.com/drive/folders/1jM4WVviLTJWJDTNclVr1NRHuhQrA2msv" target="_blank" rel="noopener" style="display:block;padding:11px 16px;font-size:13px;color:var(--text,#1F2937);text-decoration:none;border-bottom:1px solid var(--border,#E5E7EB);font-family:'DM Sans',sans-serif;">Questionari</a>
         <a href="players%20database.html" style="display:block;padding:11px 16px;font-size:13px;color:var(--text,#1F2937);text-decoration:none;font-family:'DM Sans',sans-serif;">Personal DB</a>
+        <a href="#" id="menuSignOut" style="display:block;padding:11px 16px;font-size:13px;color:var(--accent,#DC2626);font-weight:600;text-decoration:none;border-top:1px solid var(--border,#E5E7EB);font-family:'DM Sans',sans-serif;">Sign out</a>
       </div>
     </div>
   </div>
@@ -2173,6 +2174,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app = initializeApp({apiKey:"AIzaSyBrOBDScmqAByerKri28CTgUCIDhIDwkqA",authDomain:"carpi-players-database.firebaseapp.com",projectId:"carpi-players-database",storageBucket:"carpi-players-database.firebasestorage.app",messagingSenderId:"22011890475",appId:"1:22011890475:web:2ffa3b29dc2ba48debd36e"});
 const auth = getAuth(app), db = getFirestore(app);
+{const so=document.getElementById('menuSignOut');if(so)so.addEventListener('click',e=>{e.preventDefault();signOut(auth);});}
 const ADMINS = ['grazianoaraldi@gmail.com','vitobarberio90@gmail.com'];
 const gate = document.getElementById('gate'), err = document.getElementById('gate-err'), btn = document.getElementById('gate-btn');
 let started = false;

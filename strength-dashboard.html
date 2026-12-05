@@ -116,6 +116,7 @@ table.dt td.exname{font-weight:600;}
         <a href="training-log.html">Training Log</a>
         <a href="https://drive.google.com/drive/folders/1jM4WVviLTJWJDTNclVr1NRHuhQrA2msv" target="_blank" rel="noopener">Questionari</a>
         <a href="players%20database.html">Personal DB</a>
+        <a href="#" id="menuSignOut" style="color:var(--accent);font-weight:600;border-top:1px solid var(--border)">Sign out</a>
       </div>
     </div>
   </div>
@@ -475,6 +476,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app = initializeApp({apiKey:"AIzaSyBrOBDScmqAByerKri28CTgUCIDhIDwkqA",authDomain:"carpi-players-database.firebaseapp.com",projectId:"carpi-players-database",storageBucket:"carpi-players-database.firebasestorage.app",messagingSenderId:"22011890475",appId:"1:22011890475:web:2ffa3b29dc2ba48debd36e"});
 const auth = getAuth(app), db = getFirestore(app);
+{const so=document.getElementById('menuSignOut');if(so)so.addEventListener('click',e=>{e.preventDefault();signOut(auth);});}
 const ADMINS = ['grazianoaraldi@gmail.com','vitobarberio90@gmail.com'];
 const gate = document.getElementById('gate'), err = document.getElementById('gate-err'), btn = document.getElementById('gate-btn');
 let started = false;
