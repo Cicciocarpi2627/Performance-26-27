@@ -226,10 +226,11 @@ textarea.inp{resize:vertical;min-height:65px}
 .es-builder{border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;background:#FAFBFC;position:relative}
 .es-builder-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .es-builder-num{font-size:12px;font-weight:700;color:var(--accent-perf);background:var(--accent-perf-light);padding:2px 8px;border-radius:999px}
-.img-upload-area{border:1.5px dashed var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;transition:border-color .12s;background:var(--bg)}
+.img-upload-area{border:1.5px dashed var(--border);border-radius:8px;padding:6px 10px;max-width:220px;text-align:center;cursor:pointer;transition:border-color .12s;background:var(--bg)}
 .img-upload-area:hover{border-color:var(--accent-perf)}
-.img-upload-area p{font-size:12px;color:var(--muted);margin-top:6px}
-.img-preview{width:200px;height:200px;object-fit:cover;border-radius:7px}
+.img-upload-area p{font-size:11px;color:var(--muted);margin-top:2px}
+.img-upload-area svg{width:18px!important;height:18px!important}
+.img-preview{width:110px;height:110px;object-fit:cover;border-radius:7px}
 
 /* ── ALLEGATI ── */
 .attach-upload{border:2px dashed var(--border);border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:all .12s}
@@ -1060,6 +1061,7 @@ function setView(v,el,ctx){
     v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Table':v==='injury'?'Injury':'Import Dati';
   const pill=document.getElementById('ctx-pill');
   const addBtn=document.getElementById('topbar-add');
+  addBtn.style.display=v==='performance'?'none':'';
   if(v==='performance'){
     pill.className='context-pill pill-perf';pill.textContent='Performance';
     addBtn.className='btn btn-perf';
@@ -1098,6 +1100,7 @@ function updateStats(){
 // ═══════════════════════════════════════════════
 // TABLE
 // ═══════════════════════════════════════════════
+const TB=p=>isTuttiPlayer(p)?'font-weight:700;':'';
 let sortK='cognome',sortD=1,page=1;
 const PER=12;
 
@@ -1141,7 +1144,7 @@ function renderTable(){
     return`<tr>
       <td><div class="cell-name">
         <div class="avatar" style="background:${c}">${ini.toUpperCase()}</div>
-        <div><div class="name-main">${p.cognome} ${p.nome}</div><div class="name-sub">${p.dataNascita?fmtDate(p.dataNascita):'—'}</div></div>
+        <div><div class="name-main" style="${TB(p)}">${p.cognome} ${p.nome}</div><div class="name-sub">${p.dataNascita?fmtDate(p.dataNascita):'—'}</div></div>
       </div></td>
       <td>${ctx}</td>
       <td>${p.sport||'—'}</td>
@@ -1390,7 +1393,7 @@ function renderAntroView(){
   const curVal=sel.value;
   sel.innerHTML='<option value="">All players</option>';
   paz.forEach(p=>{
-    sel.innerHTML+=`<option value="${p.id}">${p.cognome} ${p.nome}</option>`;
+    sel.innerHTML+=`<option value="${p.id}" style="${TB(p)}">${p.cognome} ${p.nome}</option>`;
   });
   if(curVal)sel.value=curVal;
 
@@ -1408,7 +1411,7 @@ function renderAntroView(){
     return `
     <div class="p-sec" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div class="p-sec-title" style="margin:0;font-size:14px">${p.cognome} ${p.nome}</div>
+        <div class="p-sec-title" style="margin:0;font-size:14px;${TB(p)}">${p.cognome} ${p.nome}</div>
         <button class="btn btn-outline btn-sm" onclick="openModal(${p.id})">Edit</button>
       </div>
       ${misure.length?`<div style="margin-bottom:10px">
@@ -1442,7 +1445,7 @@ function renderInjuryView(){
   const curVal=sel.value;
   sel.innerHTML='<option value="">All players</option>';
   paz.forEach(p=>{
-    sel.innerHTML+=`<option value="${p.id}">${p.cognome} ${p.nome}</option>`;
+    sel.innerHTML+=`<option value="${p.id}" style="${TB(p)}">${p.cognome} ${p.nome}</option>`;
   });
   if(curVal)sel.value=curVal;
 
@@ -1459,7 +1462,7 @@ function renderInjuryView(){
     return `
     <div class="p-sec" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div class="p-sec-title" style="margin:0;font-size:14px">${p.cognome} ${p.nome}</div>
+        <div class="p-sec-title" style="margin:0;font-size:14px;${TB(p)}">${p.cognome} ${p.nome}</div>
         <button class="btn btn-outline btn-sm" onclick="openModal(${p.id})">Edit</button>
       </div>
       <div class="table-wrap" style="border-radius:8px">
@@ -1827,7 +1830,7 @@ function renderSchede(){
   const curVal=sel.value;
   sel.innerHTML='<option value="">All i pazienti</option>';
   paz.filter(p=>p.contesto==='performance'||p.contesto==='both').forEach(p=>{
-    sel.innerHTML+=`<option value="${p.id}">${p.cognome} ${p.nome}</option>`;
+    sel.innerHTML+=`<option value="${p.id}" style="${TB(p)}">${p.cognome} ${p.nome}</option>`;
   });
   if(curVal)sel.value=curVal;
   renderFolderOptions();
@@ -1853,7 +1856,7 @@ function renderSchede(){
         <div>
           <div class="scheda-date">${fmtDate(s.data)} · ${s.giorno} · ${s.seduta}</div>
           <div class="scheda-title">${s.obSpec||s.obGen||'Scheda allenamento'}</div>
-          <div class="scheda-meta">${s.obForza ? s.obForza+' · ' : ''}${p.cognome} ${p.nome} · ${s.exercises?s.exercises.length:0} exercises</div>
+          <div class="scheda-meta">${s.obForza ? s.obForza+' · ' : ''}<span style="${TB(p)}">${p.cognome} ${p.nome}</span> · ${s.exercises?s.exercises.length:0} exercises</div>
         </div>
         <div class="avatar" style="background:${c};width:34px;height:34px;font-size:13px">${(p.nome[0]||'')+(p.cognome[0]||'')}</div>
       </div>
@@ -2098,7 +2101,7 @@ function openSchedaModal(id){
   // populate paziente select
   const sel=document.getElementById('sch-paz');
   sel.innerHTML='<option value="">Select player…</option>';
-  paz.forEach(p=>sel.innerHTML+=`<option value="${p.id}">${p.cognome} ${p.nome}</option>`);
+  paz.forEach(p=>sel.innerHTML+=`<option value="${p.id}" style="${TB(p)}">${p.cognome} ${p.nome}</option>`);
   renderFolderOptions();
 
   if(editSchId){
@@ -2454,7 +2457,7 @@ function openGruppoModal(id){
     <label class="member-row">
       <input type="checkbox" value="${p.id}" ${sel.includes(p.id)?'checked':''}/>
       <div class="avatar" style="background:${col(p.id)};width:24px;height:24px;font-size:10px">${(p.nome[0]||'')+(p.cognome[0]||'')}</div>
-      <span>${p.cognome} ${p.nome}</span>
+      <span style="${TB(p)}">${p.cognome} ${p.nome}</span>
     </label>`).join('')
     :'<div style="font-size:12px;color:var(--muted);padding:6px">No players registered yet</div>';
   document.getElementById('modal-gruppo').classList.remove('hidden');
@@ -2522,8 +2525,8 @@ function toast(msg){
   setTimeout(()=>t.classList.remove('show'),2800);
 }
 
-document.getElementById('modal-paz').addEventListener('click',function(e){if(e.target===this)closeModal()});
-document.getElementById('modal-scheda').addEventListener('click',function(e){if(e.target===this)closeSchedaModal()});
+// New Player: NON si chiude cliccando fuori dalla finestra (solo X / Cancel / Save)
+// New Session: NON si chiude cliccando fuori dalla finestra (evita di perdere le modifiche); solo con X / Cancel / Save
 document.getElementById('modal-scheda-detail').addEventListener('click',function(e){if(e.target===this)this.classList.add('hidden')});
 document.getElementById('modal-gruppo').addEventListener('click',function(e){if(e.target===this)closeGruppoModal()});
 document.getElementById('nav-pazienti').addEventListener('click',()=>{window._gruppoFiltro=null});
@@ -2654,7 +2657,7 @@ async function fotoLoad(files){
   fotoRender();
 }
 function fotoRender(){
-  const opts=sel=>'<option value="">— non associare —</option>'+[...paz].sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||'')).map(p=>`<option value="${p.id}"${String(p.id)===sel?' selected':''}>${(p.cognome||'')} ${(p.nome||'')}</option>`).join('');
+  const opts=sel=>'<option value="">— non associare —</option>'+[...paz].sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||'')).map(p=>`<option value="${p.id}" style="${TB(p)}"${String(p.id)===sel?' selected':''}>${(p.cognome||'')} ${(p.nome||'')}</option>`).join('');
   document.getElementById('foto-list').innerHTML=fotoItems.map((it,i)=>`
     <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
       ${it.data?`<img src="${it.data}" style="width:48px;height:48px;object-fit:cover;flex:none">`:'<div style="width:48px;height:48px;background:#eee;flex:none"></div>'}
