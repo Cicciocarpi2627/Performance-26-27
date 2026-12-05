@@ -458,7 +458,7 @@ textarea.inp{resize:vertical;min-height:65px}
   </div>
   <div class="sb-item" id="nav-teamtable" onclick="setView('teamtable',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="10" y1="3" x2="10" y2="21"/></svg>
-    Team Table
+    Team Tab
   </div>
   <div class="sb-item" id="nav-injury" onclick="setView('injury',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 8.5h3.5l1.5-2 2.5 5 1.5-2h3.5"/></svg>
@@ -648,9 +648,12 @@ textarea.inp{resize:vertical;min-height:65px}
         table.tt .tt-bmi{font-weight:600;color:var(--muted);text-align:center}
         table.tt select.tt-unit{display:block;margin-top:6px;width:100%;text-transform:none;letter-spacing:0;font-weight:500}
       </style>
-      <div style="margin-bottom:14px">
-        <h2 style="font-size:18px;font-weight:700">Team Table</h2>
+      <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+        <div>
+        <h2 style="font-size:18px;font-weight:700">Team Tab</h2>
         <p style="font-size:13px;color:var(--muted);margin-top:3px">Bulk entry for the whole squad — saved into each player's profile</p>
+        </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="exPrint('team')">🖨 Print</button><button class="btn btn-outline btn-sm" onclick="exPdf('team')">⬇ PDF</button></div>
       </div>
       <div class="tt-tabs">
         <button class="tt-tab active" id="tt-tab-antro" onclick="ttSetTab('antro')">Anthropometric Session</button>
@@ -689,6 +692,7 @@ textarea.inp{resize:vertical;min-height:65px}
           <h2 style="font-size:18px;font-weight:700">Injury Tab</h2>
           <p style="font-size:13px;color:var(--muted);margin-top:3px">Injury sheet for the whole squad — every row is linked to the player's profile (Injury page)</p>
         </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="exPrint('inj')">🖨 Print</button><button class="btn btn-outline btn-sm" onclick="exPdf('inj')">⬇ PDF</button></div>
       </div>
       <details style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--surface,#fff)">
         <summary style="cursor:pointer;font-weight:600;font-size:13px">📋 Import from Excel</summary>
@@ -1108,7 +1112,7 @@ function setView(v,el,ctx){
   document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active-osteo','active-perf'));
   if(el)el.classList.add(ctx==='osteo'?'active-osteo':'active-perf');
   document.getElementById('topbar-title').textContent=
-    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Table':v==='injury'?'Injury':v==='injtab'?'Injury Tab':'Import Dati';
+    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Tab':v==='injury'?'Injury':v==='injtab'?'Injury Tab':'Import Dati';
   const pill=document.getElementById('ctx-pill');
   const addBtn=document.getElementById('topbar-add');
   addBtn.style.display=v==='performance'?'none':'';
@@ -1879,12 +1883,68 @@ function injSaveDraft(){
     if(!p||!r.dataInizio||!r.infortunio.trim()){keep.push(r);skip++;return;}
     p.infortuni=p.infortuni||[];
     const rec={dataInizio:r.dataInizio,dataFine:r.dataFine,durata:injDays(r.dataInizio,r.dataFine),infortunio:r.infortunio.trim(),descrizione:r.descrizione,tipologia:r.tipologia,regione:r.regione,muscolo:r.muscolo,evento:r.evento,recidiva:r.recidiva,contatto:r.contatto,amichevoliOut:r.amichevoliOut,ufficialiOut:r.ufficialiOut};
-    const ex=p.infortuni.findIndex(i=>i.dataInizio===rec.dataInizio&&injNorm(i.infortunio)===injNorm(rec.infortunio));
+    // stesso giocatore + stessa data di inizio = stesso infortunio (anche se il testo e' scritto in modo diverso): viene aggiornato
+    let ex=p.infortuni.findIndex(i=>i.dataInizio===rec.dataInizio&&injNorm(i.infortunio)===injNorm(rec.infortunio));
+    if(ex<0)ex=p.infortuni.findIndex(i=>i.dataInizio===rec.dataInizio);
     if(ex>=0){p.infortuni[ex]=Object.assign({},p.infortuni[ex],rec);upd++;}else{p.infortuni.push(rec);ok++;}
     ttPersist(p);
   });
   injDraft=keep;saveAll();renderInjuryTab();
   toast(ok+' added, '+upd+' updated'+(skip?', '+skip+' rows incomplete (player, start date and injury are required)':''));
+}
+
+// ═══════════════════════════════════════════════
+// STAMPA / PDF delle tabelle Team Tab e Injury Tab
+// ═══════════════════════════════════════════════
+function exData(kind){
+  const today=new Date().toLocaleDateString('it-IT');
+  if(kind==='inj'){
+    const filt=parseInt((document.getElementById('injt-filter')||{}).value)||0;
+    const rows=[];
+    ttPlayers().forEach(p=>(p.infortuni||[]).forEach(i=>{if(!filt||p.id===filt)rows.push({p,i});}));
+    rows.sort((a,b)=>(b.i.dataInizio||'').localeCompare(a.i.dataInizio||''));
+    return {title:'Injury Tab',sub:'A.C. Carpi · '+today+' · '+rows.length+' injuries',file:'injury-tab',
+      head:['Player','Start','End','Days','Injury','Description','Type','Region','Muscle','Event','Recurr.','Contact','Friendlies out','Official out'],
+      rows:rows.map(({p,i})=>[p.cognome+' '+p.nome,i.dataInizio?fmtDate(i.dataInizio):'',i.dataFine?fmtDate(i.dataFine):'',injDays(i.dataInizio,i.dataFine),i.infortunio||'',i.descrizione||'',i.tipologia||'',i.regione||'',i.muscolo||'',i.evento||'',i.recidiva||'',i.contatto||'',i.amichevoliOut||0,i.ufficialiOut||0])};
+  }
+  const ps=ttPlayers();
+  if(ttTab==='antro'){
+    const d=document.getElementById('tt-antro-date').value;
+    return {title:'Team Tab · Anthropometric Session',sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'team-tab-anthropometric',
+      head:['Player','Weight (kg)','Height (m)','BMI'],
+      rows:ps.map(p=>{const v=ttAnthro[p.id]||{};return [p.cognome+' '+p.nome,v.peso||'',v.altezza||'',ttBmi(v.peso,v.altezza)];})};
+  }
+  const d=document.getElementById('tt-test-date').value,n=document.getElementById('tt-test-name').value.trim();
+  return {title:'Team Tab · Test Session'+(n?' · '+n:''),sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'team-tab-test',
+    head:['Player'].concat([0,1,2].map(i=>'Value '+(i+1)+(ttUnits[i]?' ('+ttUnits[i]+')':''))),
+    rows:ps.map(p=>{const v=ttTest[p.id]||{};return [p.cognome+' '+p.nome,v.v1||'',v.v2||'',v.v3||''];})};
+}
+function exLoad(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Library not loaded'));document.head.appendChild(s);});}
+function exPrint(kind){
+  const d=exData(kind);
+  const w=window.open('','_blank');
+  if(!w){toast('Allow pop-ups to print');return}
+  const esc=ttEsc;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>
+    @page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;color:#111}
+    h1{font-size:16px;margin:0}h2{font-size:11px;color:#666;font-weight:400;margin:2px 0 10px}
+    table{border-collapse:collapse;width:100%;font-size:10px}th{background:#C8102E;color:#fff;text-align:left;padding:5px 6px}
+    td{border-bottom:1px solid #ddd;padding:4px 6px}tr:nth-child(even) td{background:#f7f7f7}</style></head><body>
+    <h1>${esc(d.title)}</h1><h2>${esc(d.sub)}</h2>
+    <table><thead><tr>${d.head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${d.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></body></html>`);
+  w.document.close();w.focus();setTimeout(()=>{w.print();},300);
+}
+async function exPdf(kind){
+  try{
+    if(!window.jspdf)await exLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await exLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js');
+    const d=exData(kind);
+    const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    pdf.setFontSize(15);pdf.text(d.title,10,12);
+    pdf.setFontSize(9);pdf.setTextColor(110);pdf.text(d.sub,10,17);
+    pdf.autoTable({startY:21,head:[d.head],body:d.rows.map(r=>r.map(c=>String(c==null?'':c))),styles:{fontSize:8,cellPadding:1.6},headStyles:{fillColor:[200,16,46]},alternateRowStyles:{fillColor:[247,247,247]},margin:{left:10,right:10}});
+    pdf.save(d.file+'-'+new Date().toISOString().slice(0,10)+'.pdf');
+  }catch(e){console.error(e);toast('PDF failed: '+e.message);}
 }
 
 // ═══════════════════════════════════════════════
