@@ -417,7 +417,7 @@ function kpiDecimals(k){
   if(k==='Vmax'||k==='Amax'||k==='Dmax')return 1;
   return 0;
 }
-const KPI_LABEL={"TQR":"TQR"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
+const KPI_LABEL={"TQR":"TQR","TL":"TL sRPE"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
 function kpiLabel(k){return KPI_LABEL[k]||k;}
 // Aggrega un array di valori secondo: 1) la modalita' FISSA in KAVG se presente per quel KPI,
 // altrimenti 2) la modalita' globale passata (toggle Somma/Media dell'utente).
@@ -2148,7 +2148,7 @@ function mcRefreshWeeks(){
 
 // ===== TQR vs carico: stesso giorno e giorno prima =====
 const REL_TQR=[
-  {k:'tl0',  lab:'TQR ↔ TL (stesso giorno)',        x:'TL sRPE del giorno', prev:false, src:'TL'},
+  {k:'tl0',  lab:'TQR ↔ TL sRPE (stesso giorno)',        x:'TL sRPE del giorno', prev:false, src:'TL'},
   {k:'gps0', lab:'TQR ↔ TLGPST (stesso giorno)',    x:'TLGPST del giorno',  prev:false, src:'TLGPST'},
   {k:'srpe1',lab:'TQR ↔ sRPE (giorno prima)',       x:'sRPE del giorno prima', prev:true, src:'sRPE'},
   {k:'tl1',  lab:'TQR ↔ TL sRPE (giorno prima)',    x:'TL sRPE del giorno prima', prev:true, src:'TL'}
