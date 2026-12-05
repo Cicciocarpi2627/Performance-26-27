@@ -454,6 +454,10 @@ textarea.inp{resize:vertical;min-height:65px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
     Antro/Test
   </div>
+  <div class="sb-item" id="nav-teamtable" onclick="setView('teamtable',this,'perf')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="10" y1="3" x2="10" y2="21"/></svg>
+    Team Table
+  </div>
   <div class="sb-item" id="nav-injury" onclick="setView('injury',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 8.5h3.5l1.5-2 2.5 5 1.5-2h3.5"/></svg>
     Injury
@@ -619,6 +623,48 @@ textarea.inp{resize:vertical;min-height:65px}
         </select>
       </div>
       <div id="antro-view-container"></div>
+    </div>
+
+    <!-- ═══ VIEW TEAM TABLE ═══ -->
+    <div id="view-teamtable" class="view">
+      <style>
+        .tt-tabs{display:flex;gap:6px;margin-bottom:14px}
+        .tt-tab{padding:8px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;color:var(--muted)}
+        .tt-tab.active{background:#C8102E;border-color:#C8102E;color:#fff}
+        .tt-bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+        .tt-bar .fg-grp{min-width:170px}
+        .tt-wrap{border:1px solid var(--border);border-radius:10px;overflow:auto;max-height:68vh;background:#fff}
+        table.tt{border-collapse:collapse;width:100%;font-size:13px}
+        table.tt th{position:sticky;top:0;background:#F3F4F6;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--border);z-index:1;vertical-align:bottom}
+        table.tt td{padding:4px 8px;border-bottom:1px solid var(--border)}
+        table.tt .tt-name{font-weight:600;white-space:nowrap}
+        table.tt .inp{width:100%;min-width:90px;padding:6px 8px}
+        table.tt .tt-bmi{font-weight:600;color:var(--muted);text-align:center}
+        table.tt select.tt-unit{display:block;margin-top:6px;width:100%;text-transform:none;letter-spacing:0;font-weight:500}
+      </style>
+      <div style="margin-bottom:14px">
+        <h2 style="font-size:18px;font-weight:700">Team Table</h2>
+        <p style="font-size:13px;color:var(--muted);margin-top:3px">Bulk entry for the whole squad — saved into each player's profile</p>
+      </div>
+      <div class="tt-tabs">
+        <button class="tt-tab active" id="tt-tab-antro" onclick="ttSetTab('antro')">Anthropometric Session</button>
+        <button class="tt-tab" id="tt-tab-test" onclick="ttSetTab('test')">Test Session</button>
+      </div>
+      <div id="tt-pane-antro">
+        <div class="tt-bar">
+          <div class="fg-grp"><label class="lbl">Session date</label><input class="inp" type="date" id="tt-antro-date"></div>
+          <button class="btn btn-perf" onclick="ttSaveAnthro()">Save to player profiles</button>
+        </div>
+        <div class="tt-wrap"><table class="tt"><thead><tr><th>Player</th><th>Weight (kg)</th><th>Height (m)</th><th style="text-align:center">BMI</th></tr></thead><tbody id="tt-antro-body"></tbody></table></div>
+      </div>
+      <div id="tt-pane-test" style="display:none">
+        <div class="tt-bar">
+          <div class="fg-grp"><label class="lbl">Test</label><input class="inp" type="text" id="tt-test-name" placeholder="e.g. CMJ, Sprint 20m, VO2max…"></div>
+          <div class="fg-grp"><label class="lbl">Test date</label><input class="inp" type="date" id="tt-test-date"></div>
+          <button class="btn btn-perf" onclick="ttSaveTest()">Save to player profiles</button>
+        </div>
+        <div class="tt-wrap"><table class="tt"><thead><tr id="tt-test-head"></tr></thead><tbody id="tt-test-body"></tbody></table></div>
+      </div>
     </div>
 
     <!-- ═══ VIEW INJURY ═══ -->
@@ -1011,7 +1057,7 @@ function setView(v,el,ctx){
   document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active-osteo','active-perf'));
   if(el)el.classList.add(ctx==='osteo'?'active-osteo':'active-perf');
   document.getElementById('topbar-title').textContent=
-    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='injury'?'Injury':'Import Dati';
+    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Table':v==='injury'?'Injury':'Import Dati';
   const pill=document.getElementById('ctx-pill');
   const addBtn=document.getElementById('topbar-add');
   if(v==='performance'){
@@ -1035,6 +1081,7 @@ function setView(v,el,ctx){
   if(v==='performance')renderSchede();
   if(v==='gruppi')renderGroups();
   if(v==='antro')renderAntroView();
+  if(v==='teamtable')renderTeamTable();
   if(v==='injury')renderInjuryView();
 }
 
@@ -1568,6 +1615,85 @@ function renderAntroTest(){
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// TEAM TABLE: inserimento multiplo di Anthropometric / Test session per tutta la squadra
+// ═══════════════════════════════════════════════
+var ttTab='antro';
+var ttAnthro={};   // pid -> {peso, altezza}
+var ttTest={};     // pid -> {v1,v2,v3}
+var ttUnits=['','',''];
+function ttPlayers(){
+  return paz.filter(p=>!isTuttiPlayer(p)).slice().sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||'')||(a.nome||'').localeCompare(b.nome||''));
+}
+function ttEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function ttSetTab(t){
+  ttTab=t;
+  document.getElementById('tt-tab-antro').classList.toggle('active',t==='antro');
+  document.getElementById('tt-tab-test').classList.toggle('active',t==='test');
+  document.getElementById('tt-pane-antro').style.display=t==='antro'?'':'none';
+  document.getElementById('tt-pane-test').style.display=t==='test'?'':'none';
+  renderTeamTable();
+}
+function ttBmi(peso,alt){const w=parseFloat(peso),h=parseFloat(alt);return(w>0&&h>0)?(w/(h*h)).toFixed(1):'';}
+function renderTeamTable(){
+  const d1=document.getElementById('tt-antro-date'),d2=document.getElementById('tt-test-date');
+  const today=new Date().toISOString().slice(0,10);
+  if(!d1.value)d1.value=today;if(!d2.value)d2.value=today;
+  const ps=ttPlayers();
+  if(ttTab==='antro'){
+    document.getElementById('tt-antro-body').innerHTML=ps.map(p=>{
+      const v=ttAnthro[p.id]||{};
+      return `<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</td>
+        <td><input class="inp" type="number" step="0.1" min="0" value="${ttEsc(v.peso)}" oninput="ttAnthroSet(${p.id},'peso',this.value)"></td>
+        <td><input class="inp" type="number" step="0.01" min="0" value="${ttEsc(v.altezza)}" oninput="ttAnthroSet(${p.id},'altezza',this.value)"></td>
+        <td class="tt-bmi" id="tt-bmi-${p.id}">${ttBmi(v.peso,v.altezza)||'—'}</td></tr>`;
+    }).join('')||'<tr><td colspan="4" style="color:var(--muted);padding:14px">No players</td></tr>';
+  }else{
+    const opts=sel=>ANTRO_UNITS.filter(u=>u!=='—').map(u=>`<option value="${ttEsc(u)}"${u===sel?' selected':''}>${ttEsc(u)}</option>`).join('');
+    document.getElementById('tt-test-head').innerHTML='<th>Player</th>'+[0,1,2].map(i=>`<th>Value ${i+1}<select class="fsel tt-unit" onchange="ttUnits[${i}]=this.value"><option value="">Unit of measure…</option>${opts(ttUnits[i])}</select></th>`).join('');
+    document.getElementById('tt-test-body').innerHTML=ps.map(p=>{
+      const v=ttTest[p.id]||{};
+      return `<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</td>`+['v1','v2','v3'].map(k=>`<td><input class="inp" type="text" inputmode="decimal" value="${ttEsc(v[k])}" oninput="ttTestSet(${p.id},'${k}',this.value)"></td>`).join('')+'</tr>';
+    }).join('')||'<tr><td colspan="4" style="color:var(--muted);padding:14px">No players</td></tr>';
+  }
+}
+function ttAnthroSet(pid,f,v){
+  (ttAnthro[pid]=ttAnthro[pid]||{})[f]=v;
+  const c=document.getElementById('tt-bmi-'+pid);if(c)c.textContent=ttBmi(ttAnthro[pid].peso,ttAnthro[pid].altezza)||'—';
+}
+function ttTestSet(pid,k,v){(ttTest[pid]=ttTest[pid]||{})[k]=v;}
+function ttPersist(p){
+  if(typeof cloudSavePlayer==='function')cloudSavePlayer(p);
+}
+function ttSaveAnthro(){
+  const date=document.getElementById('tt-antro-date').value;
+  if(!date){toast('Select the session date');return}
+  let n=0;
+  ttPlayers().forEach(p=>{
+    const v=ttAnthro[p.id]||{};
+    if(!(String(v.peso||'').trim()||String(v.altezza||'').trim()))return;
+    p.antroMisure=(p.antroMisure||[]).concat([{date,peso:String(v.peso||'').trim(),altezza:String(v.altezza||'').trim(),bmi:ttBmi(v.peso,v.altezza)}]);
+    ttPersist(p);n++;
+  });
+  if(!n){toast('No values to save');return}
+  ttAnthro={};saveAll();renderTeamTable();toast(n+' anthropometric sessions saved ✓');
+}
+function ttSaveTest(){
+  const test=document.getElementById('tt-test-name').value.trim(),date=document.getElementById('tt-test-date').value;
+  if(!test){toast('Enter the test name');return}
+  if(!date){toast('Select the test date');return}
+  let n=0;
+  ttPlayers().forEach(p=>{
+    const v=ttTest[p.id]||{};
+    const vals=['v1','v2','v3'].map(k=>String(v[k]||'').trim());
+    if(!vals.some(x=>x))return;
+    p.antroTest=(p.antroTest||[]).concat([{test,date,unit:ttUnits[0],value:vals[0],unit2:ttUnits[1],value2:vals[1],unit3:ttUnits[2],value3:vals[2]}]);
+    ttPersist(p);n++;
+  });
+  if(!n){toast('No values to save');return}
+  ttTest={};saveAll();renderTeamTable();toast(n+' test results saved ✓');
 }
 
 // ═══════════════════════════════════════════════
