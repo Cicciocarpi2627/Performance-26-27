@@ -714,6 +714,19 @@ textarea.inp{resize:vertical;min-height:65px}
         </div>
         <div class="injt-wrap"><table class="injt"><thead><tr><th>Player</th><th>Start date</th><th>End date</th><th>Duration</th><th>Injury</th><th>Description</th><th>Type</th><th>Region</th><th>Muscle</th><th>Event</th><th>Recurrence</th><th>Contact</th><th>Friendlies out</th><th>Official matches out</th><th></th></tr></thead><tbody id="injt-draft-body"></tbody></table></div>
       </div>
+      <details open id="injt-charts" style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--surface,#fff)">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">📊 Injury charts</summary>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0 6px" id="injc-filters"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 12px">
+          <label style="font-size:12px;color:var(--muted)">From <input type="date" class="inp" id="injc-from" onchange="injFrom=this.value;injChartsRender()" style="padding:5px 8px;font-size:12.5px"></label>
+          <label style="font-size:12px;color:var(--muted)">To <input type="date" class="inp" id="injc-to" onchange="injTo=this.value;injChartsRender()" style="padding:5px 8px;font-size:12.5px"></label>
+          <label style="font-size:12px;color:var(--muted)">Value <select class="fsel" id="injc-metric" onchange="injMetric=this.value;injChartsRender()"><option value="n">Number of injuries</option><option value="d">Days out</option></select></label>
+          <button class="btn btn-outline btn-sm" onclick="injChartsReset()">Reset filters</button>
+          <span id="injc-sum" style="font-size:12.5px;font-weight:600"></span>
+        </div>
+        <div id="injc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px"></div>
+        <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0">Click a slice or a legend entry to filter all charts on that value; click it again to remove the filter.</p>
+      </details>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:10px"><select class="fsel" id="injt-filter" onchange="renderInjuryTab()" style="max-width:240px"><option value="">All players</option></select><span id="injt-count" style="font-size:12px;color:var(--muted)"></span></div>
         <button class="btn btn-outline btn-sm" onclick="injAddRow()">+ Add row</button>
@@ -1816,6 +1829,92 @@ function renderInjuryTab(){
   rows.sort((a,b)=>(b.inj.dataInizio||'').localeCompare(a.inj.dataInizio||''));
   document.getElementById('injt-count').textContent=rows.length+' injuries';
   document.getElementById('injt-body').innerHTML=rows.map(({p,idx,inj})=>`<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</td>${injCells(inj,`injRowSet(${p.id},${idx},`)}<td><button class="btn btn-outline btn-sm" title="Delete" onclick="injRowDel(${p.id},${idx})">🗑</button></td></tr>`).join('')||'<tr><td colspan="15" style="color:var(--muted);padding:14px">No injuries yet — paste the rows copied from Excel or add a row</td></tr>';
+  injChartsRender();
+}
+
+// ═══════════════════════════════════════════════
+// GRAFICI A TORTA INFORTUNI (filtri a tendina, SVG)
+// ═══════════════════════════════════════════════
+const INJ_FIELDS=[['pid','Player'],['infortunio','Injury'],['descrizione','Description'],['tipologia','Type'],['regione','Region'],['muscolo','Muscle'],['evento','Event'],['recidiva','Recurrence'],['contatto','Contact'],['amichevoliOut','Friendlies out'],['ufficialiOut','Official matches out']];
+const INJ_PIES=['tipologia','regione','muscolo','evento','recidiva','contatto','infortunio','descrizione','pid'];
+const INJ_PAL=['#C8102E','#2563EB','#F59E0B','#10B981','#8B5CF6','#EC4899','#0EA5E9','#84CC16'];
+let injF={},injFrom='',injTo='',injMetric='n';
+function injLabel(k){const f=INJ_FIELDS.find(x=>x[0]===k);return f?f[1]:k;}
+function injVal(p,inj,k){
+  if(k==='pid')return (p.cognome+' '+p.nome).trim();
+  let v=inj[k];
+  if(k==='amichevoliOut'||k==='ufficialiOut')v=(v===''||v==null)?'0':String(parseInt(v)||0);
+  return String(v==null?'':v).trim();
+}
+function injNk(v){return String(v).toLowerCase()||'∅';}
+function injRowsAll(){const r=[];ttPlayers().forEach(p=>(p.infortuni||[]).forEach(inj=>r.push({p,inj})));return r;}
+function injFilt(skip){
+  return injRowsAll().filter(({p,inj})=>{
+    if(injFrom&&(!inj.dataInizio||inj.dataInizio<injFrom))return false;
+    if(injTo&&(!inj.dataInizio||inj.dataInizio>injTo))return false;
+    for(const k in injF){if(k===skip||injF[k]==null)continue;if(injNk(injVal(p,inj,k))!==injF[k])return false;}
+    return true;
+  });
+}
+function injW(inj){if(injMetric==='n')return 1;return parseInt(injDays(inj.dataInizio,inj.dataFine))||0;}
+function injGroup(rows,k){
+  const m=new Map();
+  rows.forEach(({p,inj})=>{const v=injVal(p,inj,k),nk=injNk(v);const o=m.get(nk)||{nk,label:v||'—',n:0};o.n+=injW(inj);m.set(nk,o);});
+  return [...m.values()].filter(o=>o.n>0).sort((a,b)=>b.n-a.n);
+}
+function injChartsFilters(){
+  const box=document.getElementById('injc-filters');if(!box)return;
+  // se un filtro è attivo ma il menu sta per essere ricostruito, il valore resta in injF
+  box.innerHTML=INJ_FIELDS.map(([k,lab])=>{
+    const g=injGroupOpts(k);
+    const cur=injF[k];
+    let opts=g.map(o=>`<option value="${ttEsc(encodeURIComponent(o.nk))}"${cur===o.nk?' selected':''}>${ttEsc(o.label)}</option>`);
+    if(cur!=null&&!g.some(o=>o.nk===cur))opts.push(`<option value="${ttEsc(encodeURIComponent(cur))}" selected>${ttEsc(cur)}</option>`);
+    return `<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">${lab}</span><select class="fsel" style="max-width:170px;${cur!=null?'border-color:var(--accent-perf);font-weight:600':''}" onchange="injSetF('${k}',this.value)"><option value="">All</option>${opts.join('')}</select></div>`;
+  }).join('');
+}
+function injGroupOpts(k){
+  const prev=injMetric;injMetric='n';
+  const g=injGroup(injFilt(k),k).sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+  injMetric=prev;return g;
+}
+function injSetF(k,v){if(v==='')delete injF[k];else injF[k]=decodeURIComponent(v);injChartsRender();}
+function injPieClick(k,enc){const nk=decodeURIComponent(enc);if(injF[k]===nk)delete injF[k];else injF[k]=nk;injChartsRender();}
+function injChartsReset(){injF={};injFrom='';injTo='';const a=document.getElementById('injc-from'),b=document.getElementById('injc-to');if(a)a.value='';if(b)b.value='';injChartsRender();}
+function injPieSvg(sl,total,k){
+  const R=58,cx=64,cy=64;let a0=-Math.PI/2,out='';
+  if(sl.length===1){
+    const o=sl[0];const sel=injF[k]===o.nk;
+    return `<svg viewBox="0 0 128 128" width="128" height="128"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${o.col}" stroke="${sel?'var(--text)':'var(--surface,#fff)'}" stroke-width="${sel?3:1.5}"${o.other?'':` style="cursor:pointer" onclick="injPieClick('${k}','${encodeURIComponent(o.nk).replace(/'/g,'%27')}')"`}><title>${ttEsc(o.label)}: ${o.n} (100%)</title></circle></svg>`;
+  }
+  sl.forEach(o=>{
+    const a1=a0+o.n/total*2*Math.PI;
+    const x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+    const sel=injF[k]===o.nk;
+    out+=`<path d="M${cx} ${cy}L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${o.col}" stroke="${sel?'var(--text)':'var(--surface,#fff)'}" stroke-width="${sel?3:1.5}"${o.other?'':` style="cursor:pointer" onclick="injPieClick('${k}','${encodeURIComponent(o.nk).replace(/'/g,'%27')}')"`}><title>${ttEsc(o.label)}: ${o.n} (${Math.round(o.n/total*100)}%)</title></path>`;
+    a0=a1;
+  });
+  return `<svg viewBox="0 0 128 128" width="128" height="128">${out}</svg>`;
+}
+function injChartsRender(){
+  const grid=document.getElementById('injc-grid');if(!grid)return;
+  injChartsFilters();
+  const mt=document.getElementById('injc-metric');if(mt)mt.value=injMetric;
+  const rows=injFilt(null);
+  const days=rows.reduce((a,{inj})=>a+(parseInt(injDays(inj.dataInizio,inj.dataFine))||0),0);
+  const withDur=rows.filter(({inj})=>injDays(inj.dataInizio,inj.dataFine)!=='').length;
+  document.getElementById('injc-sum').textContent=rows.length+' injuries · '+days+' days out'+(withDur?' · avg '+(days/withDur).toFixed(1)+' d':'');
+  if(!rows.length){grid.innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px">No injuries match the filters.</div>';return;}
+  const unit=injMetric==='n'?'':' d';
+  grid.innerHTML=INJ_PIES.map(k=>{
+    let g=injGroup(rows,k);
+    if(!g.length)return '';
+    const total=g.reduce((a,o)=>a+o.n,0);
+    if(g.length>8){const rest=g.slice(7);g=g.slice(0,7);g.push({nk:'__other',label:'Other ('+rest.length+')',n:rest.reduce((a,o)=>a+o.n,0),other:true});}
+    g.forEach((o,i)=>{o.col=o.other?'#9CA3AF':INJ_PAL[i%INJ_PAL.length];});
+    const leg=g.map(o=>`<div ${o.other?'':`onclick="injPieClick('${k}','${encodeURIComponent(o.nk).replace(/'/g,'%27')}')" style="cursor:pointer;`}${o.other?'style="':''}display:flex;align-items:center;gap:6px;font-size:12px;padding:1.5px 0${injF[k]===o.nk?';font-weight:700':''}" title="${ttEsc(o.label)}"><span style="width:10px;height:10px;border-radius:2px;background:${o.col};flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${ttEsc(o.label)}</span><span style="color:var(--muted);flex:none">${o.n}${unit} · ${Math.round(o.n/total*100)}%</span></div>`).join('');
+    return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">${injLabel(k)}</div><div style="display:flex;gap:10px;align-items:center"><div style="flex:none">${injPieSvg(g,total,k)}</div><div style="flex:1;min-width:0">${leg}</div></div></div>`;
+  }).join('');
 }
 function injBlank(){return {pid:null,nameRaw:'',dataInizio:'',dataFine:'',durata:'',infortunio:'',descrizione:'',tipologia:'',regione:'',muscolo:'',evento:'',recidiva:'no',contatto:'no',amichevoliOut:'',ufficialiOut:''};}
 function injAddRow(){injDraft.push(injBlank());renderInjuryTab();}
