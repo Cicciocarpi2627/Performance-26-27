@@ -1835,14 +1835,15 @@ function renderInjuryTab(){
 // ═══════════════════════════════════════════════
 // GRAFICI A TORTA INFORTUNI (filtri a tendina, SVG)
 // ═══════════════════════════════════════════════
-const INJ_FIELDS=[['pid','Player'],['infortunio','Injury'],['descrizione','Description'],['tipologia','Type'],['regione','Region'],['muscolo','Muscle'],['evento','Event'],['recidiva','Recurrence'],['contatto','Contact'],['amichevoliOut','Friendlies out'],['ufficialiOut','Official matches out']];
-const INJ_PIES=['tipologia','regione','muscolo','descrizione'];
+const INJ_FIELDS=[['pid','Player'],['infortunio','Injury'],['descrizione','Description'],['tipologia','Type'],['regione','Region'],['muscolo','Muscle'],['evento','Event'],['recidiva','Recurrence'],['contatto','Contact'],['amichevoliOut','Friendlies out'],['ufficialiOut','Official matches out'],['mese','Month']];
+const INJ_PIES=['tipologia','mese','regione','muscolo','descrizione'];
 const INJ_TXT=['recidiva','contatto','evento'];
-const INJ_PAL=['#C8102E','#2563EB','#F59E0B','#10B981','#8B5CF6','#EC4899','#0EA5E9','#84CC16'];
+const INJ_PAL=['#C8102E','#2563EB','#F59E0B','#10B981','#8B5CF6','#EC4899','#0EA5E9','#84CC16','#14B8A6','#F97316','#6366F1','#A16207'];
 let injF={},injFrom='',injTo='',injMetric='n';
 function injLabel(k){const f=INJ_FIELDS.find(x=>x[0]===k);return f?f[1]:k;}
 function injVal(p,inj,k){
   if(k==='pid')return (p.cognome+' '+p.nome).trim();
+  if(k==='mese')return /^\d{4}-\d{2}/.test(inj.dataInizio||'')?inj.dataInizio.slice(0,7):'';
   let v=inj[k];
   if(k==='amichevoliOut'||k==='ufficialiOut')v=(v===''||v==null)?'0':String(parseInt(v)||0);
   return String(v==null?'':v).trim();
@@ -1858,10 +1859,12 @@ function injFilt(skip){
   });
 }
 function injW(inj){if(injMetric==='n')return 1;return parseInt(injDays(inj.dataInizio,inj.dataFine))||0;}
+function injMonLbl(v){const m=/^(\d{4})-(\d{2})$/.exec(v);return m?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[1]:'—';}
 function injGroup(rows,k){
   const m=new Map();
-  rows.forEach(({p,inj})=>{const v=injVal(p,inj,k),nk=injNk(v);const o=m.get(nk)||{nk,label:v||'—',n:0};o.n+=injW(inj);m.set(nk,o);});
-  return [...m.values()].filter(o=>o.n>0).sort((a,b)=>b.n-a.n);
+  rows.forEach(({p,inj})=>{const v=injVal(p,inj,k),nk=injNk(v);const o=m.get(nk)||{nk,label:k==='mese'?injMonLbl(v):(v||'—'),n:0};o.n+=injW(inj);m.set(nk,o);});
+  const arr=[...m.values()].filter(o=>o.n>0);
+  return k==='mese'?arr.sort((a,b)=>a.nk.localeCompare(b.nk)):arr.sort((a,b)=>b.n-a.n);
 }
 function injChartsFilters(){
   const box=document.getElementById('injc-filters');if(!box)return;
@@ -1918,7 +1921,8 @@ function injChartsRender(){
     let g=injGroup(rows,k);
     if(!g.length)return '';
     const total=g.reduce((a,o)=>a+o.n,0);
-    if(g.length>8){const rest=g.slice(7);g=g.slice(0,7);g.push({nk:'__other',label:'Other ('+rest.length+')',n:rest.reduce((a,o)=>a+o.n,0),other:true});}
+    const mx=k==='mese'?12:8;
+    if(g.length>mx){const rest=g.slice(mx-1);g=g.slice(0,mx-1);g.push({nk:'__other',label:'Other ('+rest.length+')',n:rest.reduce((a,o)=>a+o.n,0),other:true});}
     g.forEach((o,i)=>{o.col=o.other?'#9CA3AF':INJ_PAL[i%INJ_PAL.length];});
     const leg=g.map(o=>`<div ${(o.other||k!=='tipologia')?'':`onclick="injPieClick('${k}','${encodeURIComponent(o.nk).replace(/'/g,'%27')}')" style="cursor:pointer;`}${(o.other||k!=='tipologia')?'style="':''}display:flex;align-items:center;gap:6px;font-size:12px;padding:1.5px 0${injF[k]===o.nk?';font-weight:700':''}" title="${ttEsc(o.label)}"><span style="width:10px;height:10px;border-radius:2px;background:${o.col};flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${ttEsc(o.label)}</span><span style="color:var(--muted);flex:none">${o.n}${unit} · ${Math.round(o.n/total*100)}%</span></div>`).join('');
     return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">${injLabel(k)}</div><div style="display:flex;gap:10px;align-items:center"><div style="flex:none">${injPieSvg(g,total,k)}</div><div style="flex:1;min-width:0">${leg}</div></div></div>`;
