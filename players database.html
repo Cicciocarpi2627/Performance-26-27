@@ -717,12 +717,12 @@ textarea.inp{resize:vertical;min-height:65px}
       <details open id="injt-charts" style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--surface,#fff)">
         <summary style="cursor:pointer;font-weight:600;font-size:13px">📊 Injury charts</summary>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0 6px" id="injc-filters"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 12px">
-          <label style="font-size:12px;color:var(--muted)">From <input type="date" class="inp" id="injc-from" onchange="injFrom=this.value;injChartsRender()" style="padding:5px 8px;font-size:12.5px"></label>
-          <label style="font-size:12px;color:var(--muted)">To <input type="date" class="inp" id="injc-to" onchange="injTo=this.value;injChartsRender()" style="padding:5px 8px;font-size:12.5px"></label>
-          <label style="font-size:12px;color:var(--muted)">Value <select class="fsel" id="injc-metric" onchange="injMetric=this.value;injChartsRender()"><option value="n">Number of injuries</option><option value="d">Days out</option></select></label>
-          <button class="btn btn-outline btn-sm" onclick="injChartsReset()">Reset filters</button>
-          <span id="injc-sum" style="font-size:12.5px;font-weight:600"></span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 12px">
+          <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">From</span><input type="date" class="inp" id="injc-from" onchange="injFrom=this.value;injChartsRender()" style="height:34px;padding:5px 8px;font-size:13px"></div>
+          <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">To</span><input type="date" class="inp" id="injc-to" onchange="injTo=this.value;injChartsRender()" style="height:34px;padding:5px 8px;font-size:13px"></div>
+          <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">Value</span><select class="fsel" id="injc-metric" onchange="injMetric=this.value;injChartsRender()" style="height:34px"><option value="n">Number of injuries</option><option value="d">Days out</option></select></div>
+          <button class="btn btn-outline btn-sm" onclick="injChartsReset()" style="height:34px">Reset filters</button>
+          <span id="injc-sum" style="font-size:12.5px;font-weight:600;line-height:34px"></span>
         </div>
         <div id="injc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px"></div>
         <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0">Click a slice or a legend entry of the Type chart to filter all the data on that type; click it again to remove the filter.</p>
@@ -1871,7 +1871,7 @@ function injChartsFilters(){
     const cur=injF[k];
     let opts=g.map(o=>`<option value="${ttEsc(encodeURIComponent(o.nk))}"${cur===o.nk?' selected':''}>${ttEsc(o.label)}</option>`);
     if(cur!=null&&!g.some(o=>o.nk===cur))opts.push(`<option value="${ttEsc(encodeURIComponent(cur))}" selected>${ttEsc(cur)}</option>`);
-    return `<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">${lab}</span><select class="fsel" style="max-width:200px;${cur!=null?'border-color:var(--accent-perf);font-weight:600':''}" onchange="injSetF('${k}',this.value)"><option value="">All</option>${opts.join('')}</select></div>`;
+    return `<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">${lab}</span><select class="fsel" style="height:34px;max-width:200px;${cur!=null?'border-color:var(--accent-perf);font-weight:600':''}" onchange="injSetF('${k}',this.value)"><option value="">All</option>${opts.join('')}</select></div>`;
   }).join('');
 }
 function injGroupOpts(k){
