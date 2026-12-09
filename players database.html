@@ -1836,7 +1836,7 @@ function renderInjuryTab(){
 // GRAFICI A TORTA INFORTUNI (filtri a tendina, SVG)
 // ═══════════════════════════════════════════════
 const INJ_FIELDS=[['pid','Player'],['infortunio','Injury'],['descrizione','Description'],['tipologia','Type'],['regione','Region'],['muscolo','Muscle'],['evento','Event'],['recidiva','Recurrence'],['contatto','Contact'],['amichevoliOut','Friendlies out'],['ufficialiOut','Official matches out'],['mese','Month']];
-const INJ_PIES=['tipologia','mese','regione','muscolo','descrizione'];
+const INJ_PIES=['tipologia','regione','muscolo','descrizione'];
 const INJ_TXT=['recidiva','contatto','evento'];
 const INJ_PAL=['#C8102E','#2563EB','#F59E0B','#10B981','#8B5CF6','#EC4899','#0EA5E9','#84CC16','#14B8A6','#F97316','#6366F1','#A16207'];
 let injF={},injFrom='',injTo='',injMetric='n';
@@ -1917,7 +1917,21 @@ function injChartsRender(){
   }).join('');
   const nOff=rows.reduce((a,{inj})=>a+(parseInt(inj.ufficialiOut)||0),0),nFr=rows.reduce((a,{inj})=>a+(parseInt(inj.amichevoliOut)||0),0);
   const matchCard=`<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">Matches missed</div><div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>Official matches</span><b style="font-size:18px">${nOff}</b></div><div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>Friendlies</span><b style="font-size:18px">${nFr}</b></div><div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0;border-top:1px solid var(--border);margin-top:4px"><span>Total</span><b style="font-size:18px">${nOff+nFr}</b></div></div>`;
-  grid.innerHTML=matchCard+txtCards+INJ_PIES.map(k=>{
+  // barre per mese (mesi consecutivi, anche a zero)
+  let barCard='';
+  {
+    const g=injGroup(rows,'mese');
+    if(g.length){
+      const first=g[0].nk,last=g[g.length-1].nk,val={};g.forEach(o=>val[o.nk]=o.n);
+      const ms=[];let [y,m]=first.split('-').map(Number);const [ly,lm]=last.split('-').map(Number);
+      while(y<ly||(y===ly&&m<=lm)){ms.push(y+'-'+('0'+m).slice(-2));m++;if(m>12){m=1;y++;}}
+      const mx=Math.max(...ms.map(k=>val[k]||0),1),W=Math.max(560,ms.length*52),H=190,pl=10,pb=34,pt=22,bw=Math.min(34,(W-pl*2)/ms.length*.62),step=(W-pl*2)/ms.length;
+      const bars=ms.map((k,i)=>{const v=val[k]||0,h=(H-pb-pt)*v/mx,x=pl+i*step+(step-bw)/2,yb=H-pb;const lb=injMonLbl(k).replace(/ (\d\d)(\d\d)$/,' $2');
+        return `<g><title>${injMonLbl(k)}: ${v}${unit}</title><rect x="${x.toFixed(1)}" y="${(yb-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#C8102E"/><text x="${(x+bw/2).toFixed(1)}" y="${(yb-h-5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${v||''}</text><text x="${(x+bw/2).toFixed(1)}" y="${H-14}" text-anchor="middle" font-size="11" fill="var(--muted)">${lb}</text></g>`;}).join('');
+      barCard=`<div style="grid-column:1/-1;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">Month</div><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;height:auto;color:var(--text)"><line x1="${pl}" x2="${W-pl}" y1="${H-pb}" y2="${H-pb}" stroke="var(--border)"/>${bars}</svg></div></div>`;
+    }
+  }
+  grid.innerHTML=matchCard+txtCards+barCard+INJ_PIES.map(k=>{
     let g=injGroup(rows,k);
     if(!g.length)return '';
     const total=g.reduce((a,o)=>a+o.n,0);
