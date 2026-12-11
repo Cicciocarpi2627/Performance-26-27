@@ -458,7 +458,7 @@ textarea.inp{resize:vertical;min-height:65px}
   </div>
   <div class="sb-item" id="nav-teamtable" onclick="setView('teamtable',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="10" y1="3" x2="10" y2="21"/></svg>
-    Team Tab
+    Test Tab
   </div>
   <div class="sb-item" id="nav-injury" onclick="setView('injury',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/><path d="M3.22 8.5h3.5l1.5-2 2.5 5 1.5-2h3.5"/></svg>
@@ -467,6 +467,10 @@ textarea.inp{resize:vertical;min-height:65px}
   <div class="sb-item" id="nav-injtab" onclick="setView('injtab',this,'perf')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/><path d="M14 14h4M16 12v4"/></svg>
     Injury Tab
+  </div>
+  <div class="sb-item" id="nav-minutes" onclick="setView('minutes',this,'perf')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+    Minutes
   </div>
 
   <div class="sb-divider"></div>
@@ -650,7 +654,7 @@ textarea.inp{resize:vertical;min-height:65px}
       </style>
       <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
         <div>
-        <h2 style="font-size:18px;font-weight:700">Team Tab</h2>
+        <h2 style="font-size:18px;font-weight:700">Test Tab</h2>
         <p style="font-size:13px;color:var(--muted);margin-top:3px">Bulk entry for the whole squad — saved into each player's profile</p>
         </div>
       <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="exPrint('team')">🖨 Print</button><button class="btn btn-outline btn-sm" onclick="exPdf('team')">⬇ PDF</button></div>
@@ -733,6 +737,26 @@ textarea.inp{resize:vertical;min-height:65px}
       </div>
       <div class="injt-wrap"><table class="injt"><thead><tr><th>Player</th><th>Start date</th><th>End date</th><th>Duration</th><th>Injury</th><th>Description</th><th>Type</th><th>Region</th><th>Muscle</th><th>Event</th><th>Recurrence</th><th>Contact</th><th>Friendlies out</th><th>Official matches out</th><th></th></tr></thead><tbody id="injt-body"></tbody></table></div>
       <p style="font-size:12px;color:var(--muted)">Changes in the table are saved straight into each player's profile.</p>
+    </div>
+
+    <!-- ═══ VIEW MINUTES ═══ -->
+    <div id="view-minutes" class="view">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 style="font-size:18px;font-weight:700">Minutes</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:3px">Minutes played per player, from the sheet “presenze” of the Excel file on Google Drive (synced hourly). Choose a period of the season with the date filter.</p>
+        </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="exPrint('min')">🖨 Print</button><button class="btn btn-outline btn-sm" onclick="exPdf('min')">⬇ PDF</button></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px">
+        <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">From</span><input type="date" class="inp" id="mn-from" onchange="mnFrom=this.value;renderMinutes()" style="height:34px;padding:5px 8px;font-size:13px"></div>
+        <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)">To</span><input type="date" class="inp" id="mn-to" onchange="mnTo=this.value;renderMinutes()" style="height:34px;padding:5px 8px;font-size:13px"></div>
+        <button class="btn btn-outline btn-sm" onclick="mnReset()" style="height:34px">Whole season</button>
+        <span id="mn-sum" style="font-size:12.5px;font-weight:600;line-height:34px"></span>
+      </div>
+      <div class="injt-wrap" style="max-height:none"><table class="injt" id="mn-table" style="min-width:0"></table></div>
+      <div id="mn-notes" style="font-size:12px;color:var(--muted);margin-top:10px"></div>
+      <p style="font-size:12px;color:var(--muted)"><b>Starts</b> = “in campo” (started the match) · <b>Sub-ins</b> = “panchina” + “in” (came on from the bench). Click a column header to sort.</p>
     </div>
 
     <!-- ═══ VIEW INJURY ═══ -->
@@ -1125,7 +1149,7 @@ function setView(v,el,ctx){
   document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active-osteo','active-perf'));
   if(el)el.classList.add(ctx==='osteo'?'active-osteo':'active-perf');
   document.getElementById('topbar-title').textContent=
-    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Team Tab':v==='injury'?'Injury':v==='injtab'?'Injury Tab':'Import Dati';
+    v==='pazienti'?'Players':v==='gruppi'?'Groups':v==='performance'?'Performance':v==='antro'?'Antro/Test':v==='teamtable'?'Test Tab':v==='injury'?'Injury':v==='injtab'?'Injury Tab':v==='minutes'?'Minutes':'Import Dati';
   const pill=document.getElementById('ctx-pill');
   const addBtn=document.getElementById('topbar-add');
   addBtn.style.display=v==='performance'?'none':'';
@@ -1152,6 +1176,7 @@ function setView(v,el,ctx){
   if(v==='antro')renderAntroView();
   if(v==='teamtable')renderTeamTable();
   if(v==='injtab')renderInjuryTab();
+  if(v==='minutes')renderMinutes();
   if(v==='injury')renderInjuryView();
 }
 
@@ -2018,10 +2043,72 @@ function injSaveDraft(){
   toast(ok+' added, '+upd+' updated'+(skip?', '+skip+' rows incomplete (player, start date and injury are required)':''));
 }
 
+
 // ═══════════════════════════════════════════════
-// STAMPA / PDF delle tabelle Team Tab e Injury Tab
+// MINUTES (foglio "presenze" del file Excel su Drive)
+// ═══════════════════════════════════════════════
+const MN_ORDER=['amichevole','coppa','campionato','torneo'];
+const MN_LBL={amichevole:'Friendlies',coppa:'Cup',campionato:'League',torneo:'Tournament'};
+let mnFrom='',mnTo='',mnSort={k:'tot',dir:-1};
+function mnComps(){
+  const set=new Set();paz.forEach(p=>(p.presenze||[]).forEach(r=>{if(r.c)set.add(r.c);}));
+  const all=[...set];
+  return MN_ORDER.filter(c=>set.has(c)).concat(all.filter(c=>MN_ORDER.indexOf(c)<0).sort());
+}
+function mnStats(p){
+  const s={apps:0,tot:0,comp:{},starts:0,startMin:0,subs:0,subMin:0,other:[]};
+  (p.presenze||[]).forEach(r=>{
+    if(mnFrom&&r.d<mnFrom)return;if(mnTo&&r.d>mnTo)return;
+    const m=+r.m||0;if(m<=0)return;
+    s.apps++;s.tot+=m;s.comp[r.c]=(s.comp[r.c]||0)+m;
+    if(r.s==='in campo'){s.starts++;s.startMin+=m;}
+    else if(r.s==='panchina'&&r.x==='in'){s.subs++;s.subMin+=m;}
+    else s.other.push(r);
+  });
+  s.avg=s.apps?s.tot/s.apps:0;
+  return s;
+}
+function mnData(){
+  const comps=mnComps();
+  const head=['Player','Matches played','Total min'].concat(comps.map(c=>(MN_LBL[c]||c)+' min'),['Avg min / match','Starts','Starter min','Sub-ins','Sub min']);
+  const keys=['name','apps','tot'].concat(comps.map(c=>'c:'+c),['avg','starts','startMin','subs','subMin']);
+  const list=ttPlayers().map(p=>({p,s:mnStats(p)}));
+  const val=(o,k)=>k==='name'?(o.p.cognome+' '+o.p.nome).toLowerCase():k.startsWith('c:')?(o.s.comp[k.slice(2)]||0):o.s[k];
+  list.sort((a,b)=>{const x=val(a,mnSort.k),y=val(b,mnSort.k);return (typeof x==='string'?x.localeCompare(y):(x-y))*mnSort.dir||(a.p.cognome||'').localeCompare(b.p.cognome||'');});
+  const cell=o=>[o.s.apps,o.s.tot].concat(comps.map(c=>o.s.comp[c]||0),[o.s.apps?o.s.avg.toFixed(1):0,o.s.starts,o.s.startMin,o.s.subs,o.s.subMin]);
+  const rows=list.map(o=>[(o.p.cognome+' '+o.p.nome).trim()].concat(cell(o)));
+  const tot={apps:0,tot:0,comp:{},starts:0,startMin:0,subs:0,subMin:0};
+  list.forEach(({s})=>{tot.apps+=s.apps;tot.tot+=s.tot;tot.starts+=s.starts;tot.startMin+=s.startMin;tot.subs+=s.subs;tot.subMin+=s.subMin;comps.forEach(c=>{tot.comp[c]=(tot.comp[c]||0)+(s.comp[c]||0);});});
+  tot.avg=tot.apps?tot.tot/tot.apps:0;
+  const foot=['Squad total'].concat(cell({s:tot}));
+  const other=[];list.forEach(({p,s})=>s.other.forEach(r=>other.push({p,r})));
+  return {head,keys,rows,foot,other,any:list.some(o=>o.s.apps>0),hasData:paz.some(p=>(p.presenze||[]).length)};
+}
+function mnSortBy(k){mnSort=mnSort.k===k?{k,dir:-mnSort.dir}:{k,dir:k==='name'?1:-1};renderMinutes();}
+function mnReset(){mnFrom='';mnTo='';const a=document.getElementById('mn-from'),b=document.getElementById('mn-to');if(a)a.value='';if(b)b.value='';renderMinutes();}
+function renderMinutes(){
+  const t=document.getElementById('mn-table');if(!t)return;
+  const d=mnData();
+  t.innerHTML='<thead><tr>'+d.head.map((h,i)=>`<th style="cursor:pointer;${i?'text-align:right;':''}white-space:nowrap" onclick="mnSortBy('${d.keys[i]}')">${ttEsc(h)}${mnSort.k===d.keys[i]?(mnSort.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+    (d.hasData?d.rows.map(r=>'<tr>'+r.map((c,i)=>i?`<td style="text-align:right;padding:5px 8px">${c||'–'}</td>`:`<td class="tt-name">${ttEsc(c)}</td>`).join('')+'</tr>').join('')
+      +'<tr style="font-weight:800;background:rgba(200,16,46,.07)">'+d.foot.map((c,i)=>i?`<td style="text-align:right;padding:5px 8px">${c||'–'}</td>`:`<td>${ttEsc(c)}</td>`).join('')+'</tr>'
+      :`<tr><td colspan="${d.head.length}" style="color:var(--muted);padding:14px">No match data yet — the sheet “presenze” is synced every hour from the Excel file on Google Drive (run the workflow once to load it).</td></tr>`)+'</tbody>';
+  const sum=document.getElementById('mn-sum');
+  if(sum)sum.textContent=d.hasData?(mnFrom||mnTo?'Period: '+(mnFrom?fmtDate(mnFrom):'start')+' → '+(mnTo?fmtDate(mnTo):'end'):'Whole season')+' · '+d.foot[1]+' appearances · '+d.foot[2]+' minutes':'';
+  const n=document.getElementById('mn-notes');
+  if(n)n.innerHTML=d.other.length?`<details><summary style="cursor:pointer">⚠ ${d.other.length} appearance(s) with minutes are in the total but not counted as start or sub-in (status not “in campo” / “panchina + in”) — check the Excel</summary><div style="margin-top:6px">${d.other.map(({p,r})=>ttEsc(p.cognome)+' · '+fmtDate(r.d)+' · '+ttEsc(r.c)+' · '+ttEsc(r.s)+' / '+ttEsc(r.x)+' · '+r.m+'′').join('<br>')}</div></details>`:'';
+}
+function mnExData(){
+  const d=mnData(),today=new Date().toLocaleDateString('it-IT');
+  const per=mnFrom||mnTo?(mnFrom?fmtDate(mnFrom):'start')+' → '+(mnTo?fmtDate(mnTo):'end'):'whole season';
+  return {title:'Minutes',sub:'A.C. Carpi · '+today+' · '+per,file:'minutes',head:d.head,rows:d.rows.concat([d.foot])};
+}
+
+// ═══════════════════════════════════════════════
+// STAMPA / PDF delle tabelle Test Tab, Injury Tab e Minutes
 // ═══════════════════════════════════════════════
 function exData(kind){
+  if(kind==='min')return mnExData();
   const today=new Date().toLocaleDateString('it-IT');
   if(kind==='inj'){
     const filt=parseInt((document.getElementById('injt-filter')||{}).value)||0;
@@ -2035,12 +2122,12 @@ function exData(kind){
   const ps=ttPlayers();
   if(ttTab==='antro'){
     const d=document.getElementById('tt-antro-date').value;
-    return {title:'Team Tab · Anthropometric Session',sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'team-tab-anthropometric',
+    return {title:'Test Tab · Anthropometric Session',sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'test-tab-anthropometric',
       head:['Player','Weight (kg)','Height (m)','BMI'],
       rows:ps.map(p=>{const v=ttAnthro[p.id]||{};return [p.cognome+' '+p.nome,v.peso||'',v.altezza||'',ttBmi(v.peso,v.altezza)];})};
   }
   const d=document.getElementById('tt-test-date').value,n=document.getElementById('tt-test-name').value.trim();
-  return {title:'Team Tab · Test Session'+(n?' · '+n:''),sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'team-tab-test',
+  return {title:'Test Tab · Test Session'+(n?' · '+n:''),sub:'A.C. Carpi · '+(d?new Date(d).toLocaleDateString('it-IT'):today),file:'test-tab-test',
     head:['Player'].concat([0,1,2].map(i=>'Value '+(i+1)+(ttUnits[i]?' ('+ttUnits[i]+')':''))),
     rows:ps.map(p=>{const v=ttTest[p.id]||{};return [p.cognome+' '+p.nome,v.v1||'',v.v2||'',v.v3||''];})};
 }
@@ -3225,7 +3312,7 @@ async function showPlayerHome(user){
     const txt = (title,v)=> v ? `<details class="ph-sec"><summary>${title}</summary><div style="padding:10px 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${plEsc(v)}</div></details>` : '';
     const sec = (title,rows)=>`<details class="ph-sec"><summary>${title}</summary>`+rows.map(([l,v])=>`<div class="ph-row"><span>${l}</span><span>${plEsc(v)||'—'}</span></div>`).join('')+'</details>';
     card.innerHTML =
-      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div><div id="ph-str"></div><div id="ph-sch"></div>' +
+      `<div class="ph-hero">${av}<div><div class="ph-name">${plEsc(p.nome)} ${plEsc(p.cognome)}</div><div class="ph-chips">${chips}</div><div class="ph-q">${QUEST.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div></div>` + '<div id="ph-gps"></div><div id="ph-min"></div><div id="ph-str"></div><div id="ph-sch"></div>' +
       sec('Dati personali',[['Nome',p.nome],['Cognome',p.cognome],['Data di nascita',fmt(p.dataNascita)],['Sesso',sesso],['Codice fiscale',p.codiceFiscale]]) +
       sec('Contatti',[['Telefono',p.telefono],['Email',p.email],['Indirizzo',p.indirizzo]]) +
       sec('Sport e professione',[['Sport',p.sport],['Ruolo',p.ruolo],['Livello',p.livello],['Professione',p.professione]]) +
@@ -3238,6 +3325,7 @@ async function showPlayerHome(user){
       txt('Obiettivi',p.obiettivi) + txt('Storia sportiva',p.anamnesi) + txt('Note cliniche',p.note) +
       ((p.allegati&&p.allegati.length) ? `<details class="ph-sec"><summary>Allegati (${p.allegati.length})</summary>`+p.allegati.map(x=>`<div class="ph-row"><span>${plEsc(x.name)} · ${((x.size||0)/1024).toFixed(0)} KB</span><span><a href="${plEsc(x.data)}" download="${plEsc(x.name)}" style="color:#C8102E">Scarica</a></span></div>`).join('')+'</details>' : '') +
       ((p.links&&p.links.filter(l=>l).length) ? `<details class="ph-sec"><summary>Link</summary>`+p.links.filter(l=>l).map(l=>`<div class="ph-row"><a href="${plEsc(l)}" target="_blank" rel="noopener" style="color:#C8102E;word-break:break-all">${plEsc(l)}</a></div>`).join('')+'</details>' : '');
+    renderPlayerMinutes(p);
     loadPlayerGps(String(acc.data().playerId));
     loadPlayerStrength(String(acc.data().playerId));
     loadPlayerSchede(String(acc.data().playerId));
@@ -3247,6 +3335,49 @@ async function showPlayerHome(user){
   }
 }
 
+
+
+// ───────────── Area giocatore: i miei minuti (solo la propria scheda, dal foglio "presenze") ─────────────
+const PM_LBL={amichevole:'Amichevoli',coppa:'Coppa',campionato:'Campionato',torneo:'Torneo'};
+const PM_ORD=['amichevole','coppa','campionato','torneo'];
+let pmRows=[],pmFrom='',pmTo='';
+function renderPlayerMinutes(p){
+  const box=document.getElementById('ph-min'); if(!box) return;
+  pmRows=(p&&p.presenze||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));
+  if(!pmRows.length){ box.innerHTML=''; return; }
+  pmFrom='';pmTo='';
+  box.innerHTML=`<details class="ph-sec ph-rep"><summary>I miei minuti</summary>
+    <div class="ph-bar" style="align-items:center"><label style="font-size:12px;color:var(--muted)">Dal <input type="date" id="pm-from" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:7px 10px"></label>
+      <label style="font-size:12px;color:var(--muted)">Al <input type="date" id="pm-to" style="font:inherit;font-size:13px;border:1px solid var(--border);border-radius:10px;padding:7px 10px"></label>
+      <button id="pm-all">Tutta la stagione</button></div>
+    <div id="pm-out" style="overflow-x:auto"></div></details>`;
+  document.getElementById('pm-from').addEventListener('change',e=>{pmFrom=e.target.value;pmRender();});
+  document.getElementById('pm-to').addEventListener('change',e=>{pmTo=e.target.value;pmRender();});
+  document.getElementById('pm-all').addEventListener('click',()=>{pmFrom='';pmTo='';document.getElementById('pm-from').value='';document.getElementById('pm-to').value='';pmRender();});
+  pmRender();
+}
+function pmRender(){
+  const out=document.getElementById('pm-out'); if(!out) return;
+  const rows=pmRows.filter(r=>(!pmFrom||r.d>=pmFrom)&&(!pmTo||r.d<=pmTo));
+  const played=rows.filter(r=>(+r.m||0)>0);
+  const tot=played.reduce((a,r)=>a+r.m,0);
+  const st=played.filter(r=>r.s==='in campo'), sb=played.filter(r=>r.s==='panchina'&&r.x==='in');
+  const sum=a=>a.reduce((x,r)=>x+r.m,0);
+  const comps=[...new Set(pmRows.map(r=>r.c).filter(Boolean))];
+  comps.sort((a,b)=>(PM_ORD.indexOf(a)<0?9:PM_ORD.indexOf(a))-(PM_ORD.indexOf(b)<0?9:PM_ORD.indexOf(b))||a.localeCompare(b));
+  const fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+  const line=(l,v,b)=>`<tr${b?' style="font-weight:800"':''}><td>${l}</td><td>${v}</td></tr>`;
+  const role=r=>r.s==='in campo'?'Titolare':(r.s==='panchina'&&r.x==='in')?'Subentrato':r.s==='panchina'?'Panchina':plEsc((r.s||'').charAt(0).toUpperCase()+(r.s||'').slice(1));
+  out.innerHTML=`<table class="ph-rt" style="margin-top:4px"><thead><tr><th style="text-align:left">Misura</th><th>Valore</th></tr></thead><tbody>`+
+    line('Partite giocate',played.length)+line('Minuti totali',tot,true)+
+    comps.map(c=>line('Minuti · '+plEsc(PM_LBL[c]||c),sum(played.filter(r=>r.c===c)))).join('')+
+    line('Media minuti per partita',played.length?(tot/played.length).toFixed(1).replace('.',','):'–')+
+    line('Partito titolare (in campo)',`${st.length} · ${sum(st)} min`)+
+    line('Subentrato (panchina → in)',`${sb.length} · ${sum(sb)} min`)+`</tbody></table>
+    <details class="ph-in"><summary>Dettaglio partite (${rows.length})</summary>
+    <table class="ph-rt"><thead><tr><th style="text-align:left">Data</th><th style="text-align:left">Competizione</th><th style="text-align:left">Avversario</th><th>Minuti</th><th style="text-align:left">Ruolo</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td style="text-align:left">${fd(r.d)}</td><td style="text-align:left">${plEsc(PM_LBL[r.c]||r.c)}</td><td style="text-align:left">${plEsc(r.o)}</td><td>${r.m||'–'}</td><td style="text-align:left">${role(r)}</td></tr>`).join('')+`</tbody></table></details>`;
+}
 
 // ───────────── Area GPS del giocatore: report per allenamento/partita ─────────────
 const GPS_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];

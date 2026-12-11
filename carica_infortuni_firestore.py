@@ -1,6 +1,7 @@
 """
-Sincronizza gli infortuni dal file Excel "Presenze e infortuni carpi 26-27" (foglio "infortuni")
-nelle schede dei giocatori su Firestore (campo players/<id>.infortuni).
+Sincronizza dal file Excel "Presenze e infortuni carpi 26-27" nelle schede dei giocatori su Firestore:
+  - foglio "infortuni" -> players/<id>.infortuni
+  - foglio "presenze"  -> players/<id>.presenze  (minuti giocati per partita, per la pagina Minutes)
 
 Uso (nel workflow):  python carica_infortuni_firestore.py infortuni.xlsx
 Chiave: variabile d'ambiente FIREBASE_SERVICE_ACCOUNT (JSON, dai Secrets di GitHub). Non viene mai stampata.
@@ -107,6 +108,31 @@ def parse_rows(xlsx, ss=None):
         })
     return out
 
+def parse_presenze(xlsx):
+    """Foglio 'presenze' -> lista di dict {player,d,c,o,m,s,x}. Colonne: GIOCATORE, DATA, COMPETIZIONE, SQUADRA,
+    DURATA, IN CAMPO, SOSTITUZIONE. Corregge i refusi piu' comuni (ou->out, not/none->nothing)."""
+    import openpyxl
+    wb = openpyxl.load_workbook(xlsx, data_only=True)
+    ws = next((wb[n] for n in wb.sheetnames if norm(n) in ("presenze", "presences", "minuti")), None)
+    if ws is None:
+        return []
+    fix = {"ou": "out", "not": "nothing", "none": "nothing", "": "nothing"}
+    out = []
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        c = list(row) + [None] * 7
+        name = str(c[0] or "").strip()
+        d = parse_date(c[1], season_start())
+        if not name or not d:
+            continue
+        try:
+            m = int(round(float(c[4]))) if c[4] not in (None, "") else 0
+        except Exception:
+            m = 0
+        x = str(c[6] or "").strip().lower()
+        out.append({"player": name, "d": d, "c": str(c[2] or "").strip().lower(), "o": str(c[3] or "").strip().lower(),
+                    "m": max(m, 0), "s": str(c[5] or "").strip().lower(), "x": fix.get(x, x)})
+    return out
+
 def match_player(name, players):
     """players: lista di dict con id, cognome, nome. Ritorna id o None."""
     n = norm(name)
@@ -135,27 +161,47 @@ def main(xlsx):
     if not key:
         sys.exit("ERRORE: secret FIREBASE_SERVICE_ACCOUNT mancante.")
     rows = parse_rows(xlsx)
-    if not rows:
-        sys.exit("Nessuna riga letta dal foglio 'infortuni': non modifico nulla.")
+    pres = parse_presenze(xlsx)
+    if not rows and not pres:
+        sys.exit("Nessuna riga letta dai fogli 'infortuni' e 'presenze': non modifico nulla.")
     firebase_admin.initialize_app(credentials.Certificate(json.loads(key)))
     db = firestore.client()
     docs = {d.id: d.to_dict() or {} for d in db.collection("players").stream()}
     players = [{"id": k, "cognome": v.get("cognome"), "nome": v.get("nome")} for k, v in docs.items()]
-    by_pid, unmatched = {}, set()
+    cache, unmatched = {}, set()
+    def pid_of(name):
+        if name not in cache:
+            cache[name] = match_player(name, players)
+            if cache[name] is None:
+                unmatched.add(name)
+        return cache[name]
+    by_pid, pres_by = {}, {}
     for r in rows:
-        pid = match_player(r["player"], players)
-        if pid is None:
-            unmatched.add(r["player"]); continue
-        by_pid.setdefault(pid, []).append(r)
+        pid = pid_of(r["player"])
+        if pid is not None:
+            by_pid.setdefault(pid, []).append(r)
+    for r in pres:
+        pid = pid_of(r["player"])
+        if pid is not None:
+            pres_by.setdefault(pid, []).append({k: v for k, v in r.items() if k != "player"})
+    for v in pres_by.values():
+        v.sort(key=lambda r: (r["d"], r["c"], r["o"]))
     changed = 0
     for pid, p in docs.items():
-        has_xls = any(i.get("src") == "xls" for i in (p.get("infortuni") or []))
-        if pid not in by_pid and not has_xls:
-            continue
-        new = merge(p.get("infortuni"), by_pid.get(pid, []))
-        if new != (p.get("infortuni") or []):
-            db.collection("players").document(pid).update({"infortuni": new}); changed += 1
-    print(f"infortuni: {len(rows)} righe nel file, {sum(len(v) for v in by_pid.values())} collegate, "
+        upd = {}
+        if rows:
+            has_xls = any(i.get("src") == "xls" for i in (p.get("infortuni") or []))
+            if pid in by_pid or has_xls:
+                new = merge(p.get("infortuni"), by_pid.get(pid, []))
+                if new != (p.get("infortuni") or []):
+                    upd["infortuni"] = new
+        if pres and (pres_by.get(pid) or p.get("presenze")):
+            if (pres_by.get(pid) or []) != (p.get("presenze") or []):
+                upd["presenze"] = pres_by.get(pid, [])
+        if upd:
+            db.collection("players").document(pid).update(upd); changed += 1
+    print(f"infortuni: {len(rows)} righe nel file, {sum(len(v) for v in by_pid.values())} collegate; "
+          f"presenze: {len(pres)} righe nel file, {sum(len(v) for v in pres_by.values())} collegate; "
           f"{changed} schede aggiornate")
     if unmatched:
         print("ATTENZIONE - nomi senza scheda (controlla il cognome in Personal DB):", ", ".join(sorted(unmatched)))
