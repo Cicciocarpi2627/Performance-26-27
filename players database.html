@@ -690,7 +690,7 @@ textarea.inp{resize:vertical;min-height:65px}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
         <div>
           <h2 style="font-size:18px;font-weight:700">Injury Tab</h2>
-          <p style="font-size:13px;color:var(--muted);margin-top:3px">Injury sheet for the whole squad — every row is linked to the player's profile (Injury page)</p>
+          <p style="font-size:13px;color:var(--muted);margin-top:3px">Injury sheet for the whole squad — every row is linked to the player's profile (Injury page). Rows marked XLS are synced automatically (hourly) from the Excel file “Presenze e infortuni” on Google Drive, sheet “infortuni”.</p>
         </div>
         <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="exPrint('inj')">🖨 Print</button><button class="btn btn-outline btn-sm" onclick="exPdf('inj')">⬇ PDF</button></div>
       </div>
@@ -1828,7 +1828,7 @@ function renderInjuryTab(){
   ttPlayers().forEach(p=>(p.infortuni||[]).forEach((inj,idx)=>{if(!filt||p.id===filt)rows.push({p,idx,inj});}));
   rows.sort((a,b)=>(b.inj.dataInizio||'').localeCompare(a.inj.dataInizio||''));
   document.getElementById('injt-count').textContent=rows.length+' injuries';
-  document.getElementById('injt-body').innerHTML=rows.map(({p,idx,inj})=>`<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}</td>${injCells(inj,`injRowSet(${p.id},${idx},`)}<td><button class="btn btn-outline btn-sm" title="Delete" onclick="injRowDel(${p.id},${idx})">🗑</button></td></tr>`).join('')||'<tr><td colspan="15" style="color:var(--muted);padding:14px">No injuries yet — paste the rows copied from Excel or add a row</td></tr>';
+  document.getElementById('injt-body').innerHTML=rows.map(({p,idx,inj})=>`<tr><td class="tt-name">${ttEsc(p.cognome)} ${ttEsc(p.nome)}${inj.src==='xls'?' <span title="Synced from the Drive Excel file: changes made here are overwritten at the next sync — edit the Excel file" style="font-size:10px;font-weight:700;color:#10B981;border:1px solid #10B981;border-radius:4px;padding:0 4px;vertical-align:middle">XLS</span>':''}</td>${injCells(inj,`injRowSet(${p.id},${idx},`)}<td><button class="btn btn-outline btn-sm" title="Delete" onclick="injRowDel(${p.id},${idx})">🗑</button></td></tr>`).join('')||'<tr><td colspan="15" style="color:var(--muted);padding:14px">No injuries yet — paste the rows copied from Excel or add a row</td></tr>';
   injChartsRender();
 }
 
@@ -1953,7 +1953,7 @@ function injRowSet(pid,idx,k,v){
 }
 function injRowDel(pid,idx){
   const p=paz.find(x=>x.id===pid);if(!p||!p.infortuni)return;
-  if(!confirm('Delete this injury from '+p.cognome+' '+p.nome+'?'))return;
+  if(!confirm((p.infortuni[idx]&&p.infortuni[idx].src==='xls'?'This row comes from the Drive Excel file: if you do not remove it from the file it will come back at the next sync.\n\n':'')+'Delete this injury from '+p.cognome+' '+p.nome+'?'))return;
   p.infortuni.splice(idx,1);ttPersist(p);saveAll();renderInjuryTab();
 }
 function injRowsToDraft(rows){
