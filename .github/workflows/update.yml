@@ -47,7 +47,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: python carica_strength_firestore.py dati_forza.xlsx
 
-      - name: Scarica XLSX Presenze e infortuni da Google Drive
+      - name: Scarica XLSX Presenze e infortuni da Google Drive (fogli infortuni + presenze)
         id: inf_dl
         continue-on-error: true
         env:
@@ -58,7 +58,7 @@ jobs:
           gdown "https://drive.google.com/uc?id=$INFORTUNI_FILE_ID" -O infortuni.xlsx \
             || wget -q "https://docs.google.com/spreadsheets/d/$INFORTUNI_FILE_ID/export?format=xlsx" -O infortuni.xlsx
 
-      - name: Sincronizza infortuni nei profili giocatore (Firestore)
+      - name: Sincronizza infortuni e presenze nei profili giocatore (Firestore)
         id: inf_sync
         if: steps.inf_dl.outcome == 'success'
         continue-on-error: true
