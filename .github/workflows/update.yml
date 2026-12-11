@@ -59,6 +59,7 @@ jobs:
             || wget -q "https://docs.google.com/spreadsheets/d/$INFORTUNI_FILE_ID/export?format=xlsx" -O infortuni.xlsx
 
       - name: Sincronizza infortuni nei profili giocatore (Firestore)
+        id: inf_sync
         if: steps.inf_dl.outcome == 'success'
         continue-on-error: true
         env:
@@ -77,3 +78,10 @@ jobs:
           else
             echo "Nessuna modifica da pubblicare."
           fi
+
+      - name: Verifica sincronizzazione infortuni (segna il run in rosso se fallita)
+        if: always() && (steps.inf_dl.outcome != 'success' || steps.inf_sync.outcome != 'success')
+        run: |
+          echo "ERRORE: infortuni NON sincronizzati. Download: ${{ steps.inf_dl.outcome }} - Caricamento: ${{ steps.inf_sync.outcome }}"
+          echo "Controlla: ID del file in update.yml, condivisione 'chiunque abbia il link', nome del foglio 'infortuni', log dei due passaggi sopra."
+          exit 1
