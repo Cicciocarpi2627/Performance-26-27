@@ -47,6 +47,24 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: python carica_strength_firestore.py dati_forza.xlsx
 
+      - name: Scarica XLSX Presenze e infortuni da Google Drive
+        id: inf_dl
+        continue-on-error: true
+        env:
+          # ID del file su Drive (dal link .../d/<ID>/view). Il file deve essere condiviso "chiunque abbia il link: lettore".
+          INFORTUNI_FILE_ID: "INCOLLA_QUI_L_ID_DEL_FILE"
+        run: |
+          if [ "$INFORTUNI_FILE_ID" = "INCOLLA_QUI_L_ID_DEL_FILE" ]; then echo "ID file infortuni non impostato: salto."; exit 1; fi
+          gdown "https://drive.google.com/uc?id=$INFORTUNI_FILE_ID" -O infortuni.xlsx \
+            || wget -q "https://docs.google.com/spreadsheets/d/$INFORTUNI_FILE_ID/export?format=xlsx" -O infortuni.xlsx
+
+      - name: Sincronizza infortuni nei profili giocatore (Firestore)
+        if: steps.inf_dl.outcome == 'success'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python carica_infortuni_firestore.py infortuni.xlsx
+
       - name: Commit e push se ci sono modifiche
         run: |
           git config user.name "github-actions[bot]"
