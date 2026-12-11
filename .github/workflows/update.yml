@@ -52,7 +52,7 @@ jobs:
         continue-on-error: true
         env:
           # ID del file su Drive (dal link .../d/<ID>/view). Il file deve essere condiviso "chiunque abbia il link: lettore".
-          INFORTUNI_FILE_ID: "INCOLLA_QUI_L_ID_DEL_FILE"
+          INFORTUNI_FILE_ID: "1EYR15vuOK5OsnJX1J6rjPTFUZbh3LwJ0"
         run: |
           if [ "$INFORTUNI_FILE_ID" = "INCOLLA_QUI_L_ID_DEL_FILE" ]; then echo "ID file infortuni non impostato: salto."; exit 1; fi
           gdown "https://drive.google.com/uc?id=$INFORTUNI_FILE_ID" -O infortuni.xlsx \
