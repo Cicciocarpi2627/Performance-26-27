@@ -210,11 +210,11 @@ textarea.inp{resize:vertical;min-height:65px}
 .ob-val{font-size:13px;font-weight:500}
 .exercises-section{padding:18px 24px}
 .exercises-section h4{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:14px}
-.exercise-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:12px;display:flex;flex-direction:column}
-.es-img{width:100%;flex-shrink:0;background:#F1F5F9;display:flex;align-items:center;justify-content:center;height:200px;overflow:hidden}
-.es-img img{width:200px;height:200px;object-fit:cover;display:block;margin:0 auto;flex-shrink:0}
+.exercise-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:12px;display:flex;flex-direction:row;align-items:stretch}
+.es-img{flex:0 0 112px;width:112px;height:112px;align-self:flex-start;background:#F1F5F9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.es-img img{width:112px;height:112px;object-fit:cover;display:block;margin:0;flex-shrink:0}
 .es-img svg{width:36px;height:36px;color:#CBD5E1}
-.es-body{padding:12px 14px;flex:1}
+.es-body{padding:12px 14px;flex:1;min-width:0}
 .es-name{font-size:14px;font-weight:700;margin-bottom:4px}
 .es-desc{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.55}
 .es-params{display:flex;gap:14px;flex-wrap:wrap}
@@ -1002,6 +1002,7 @@ textarea.inp{resize:vertical;min-height:65px}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           Print
         </button>
+        <button class="btn btn-outline btn-sm" id="sch-copy-detail-btn" title="Create a new session starting from this one">Copy</button>
         <button class="btn btn-perf btn-sm" id="sch-edit-btn">Edit</button>
       </div>
     </div>
@@ -2363,6 +2364,7 @@ function viewScheda(id){
   `;
   document.getElementById('sch-del-btn').onclick=()=>{if(confirm('Deletere questa scheda?')){schede=schede.filter(x=>x.id!==id);saveAll();renderSchede();document.getElementById('modal-scheda-detail').classList.add('hidden');toast('Session deleted');cloudDeleteScheda(id);if(s.shareToken&&window.cloudDeleteShared)cloudDeleteShared(s.shareToken)}};
   document.getElementById('sch-edit-btn').onclick=()=>{document.getElementById('modal-scheda-detail').classList.add('hidden');openSchedaModal(id)};
+  document.getElementById('sch-copy-detail-btn').onclick=()=>{document.getElementById('modal-scheda-detail').classList.add('hidden');openSchedaModal(id);copyScheda()};
   document.getElementById('share-scheda-btn').onclick=()=>{
     const paz_obj=paz.find(x=>x.id===s.pazId)||{nome:'',cognome:''};
     const html=document.getElementById('scheda-detail-content').innerHTML;
@@ -2388,11 +2390,11 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#0F172A
 .ob-val{font-size:13px;font-weight:500}
 .exercises-section{padding:20px 24px}
 .exercises-section h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748B;margin-bottom:16px}
-.exercise-card{border:1px solid #E2E6ED;border-radius:10px;overflow:hidden;margin-bottom:14px}
-.es-img{width:100%;height:200px;background:#F1F5F9;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.es-img img{width:200px;height:200px;object-fit:cover;display:block;margin:0 auto}
+.exercise-card{border:1px solid #E2E6ED;border-radius:10px;overflow:hidden;margin-bottom:14px;display:flex;align-items:stretch}
+.es-img{flex:0 0 112px;width:112px;height:112px;align-self:flex-start;background:#F1F5F9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.es-img img{width:112px;height:112px;object-fit:cover;display:block;margin:0}
 .es-img svg{width:40px;height:40px;color:#CBD5E1}
-.es-body{padding:14px 16px}
+.es-body{padding:14px 16px;flex:1;min-width:0}
 .es-name{font-size:15px;font-weight:700;margin-bottom:6px}
 .es-link{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;background:#FFF0F2;color:#C8102E;border-radius:999px;font-size:11px;font-weight:600;text-decoration:none;margin-bottom:8px}
 .es-link:hover{background:#FFD6DC}

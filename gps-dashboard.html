@@ -472,7 +472,7 @@ function anomalyBadge(anomalies){
 function scenFromSess(n){if(n>=8)return"Pre-season";if(n>=5)return"Normale";if(n>=3)return"Settimana corta";return"Post-partita";}
 
 // ===== REPORT (seduta / partita) =====
-const REPORT_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];
+const REPORT_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','D>30','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];
 const REPORT_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1};
 const REPORT_TYPE={'T':'Allenamento','M':'Partita','R':'Recupero'};
 let repVal='abs';
