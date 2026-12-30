@@ -383,8 +383,16 @@ document.getElementById('copyYear').textContent = new Date().getFullYear();
 <script type="text/plain" id="app-code">
 // ===== DATA =====
 const D=window.__D;
+// T<5w: nel file Excel e' un tempo (minuti). In dashboard si usa SEMPRE in % sulla durata della seduta (MIN).
+// Il valore grezzo resta in r['T<5w min']; senza MIN valido la % non e' calcolabile (vuoto).
+D.forEach(r=>{
+  if(r['T<5w min']===undefined&&Object.prototype.hasOwnProperty.call(r,'T<5w')){
+    const raw=r['T<5w'];r['T<5w min']=raw;
+    r['T<5w']=(raw!=null&&r.MIN!=null&&r.MIN>0)?Math.round(raw/r.MIN*1000)/10:null;
+  }
+});
 const TARGETS={"MIN":90,"D":30000,"D/MIN":80,"D>16":3500,"D>20":1500,"D>25":250,"D>30":75,"DA>2":2000,"DA>3":500,"DD<-2":1750,"DD<-3":400};
-const KPIS=["TQR","sRPE","MIN","TL","FC rip","FCmed","FCmax","tFC>60","tFC>70","tFC>85","tFC>92","D/MIN","D","D>16","D>20","D>25","D>30","DA>2","DA>3","DD<-2","DD<-3","nD>16","nD>20","nD>25","nD>30","nDA>2","nDA>3","nDD<-2","nDD<-3","TLGPSL","TLGPSM","TLGPSH","TLGPST","Vmax","Amax","Dmax"];
+const KPIS=["TQR","sRPE","MIN","TL","FC rip","FCmed","FCmax","tFC>60","tFC>70","tFC>85","tFC>92","D/MIN","D","D>16","D>20","D>25","D>30","DA>2","DA>3","DD<-2","DD<-3","nD>16","nD>20","nD>25","nD>30","nDA>2","nDA>3","nDD<-2","nDD<-3","TLGPSL","TLGPSM","TLGPSH","TLGPST","Vmax","Amax","Dmax","T<5w"];
 // Modalita' di aggregazione FISSA per KPI che non sono ne' somme ne' medie ordinarie:
 // "avg" = sempre media (es. D/MIN, TQR, sRPE, FCmed) — indipendente dal toggle Somma/Media
 // "max" = sempre il valore massimo assoluto nel periodo (es. Vmax, Amax, FCmax) — non ha senso sommarli o mediarli
@@ -393,9 +401,9 @@ const KPIS=["TQR","sRPE","MIN","TL","FC rip","FCmed","FCmax","tFC>60","tFC>70","
 //             il "picco" e' il valore piu' NEGATIVO (piu' intenso), quindi va usato Math.min, non Math.max —
 //             Math.max su valori negativi sceglierebbe erroneamente la decelerazione piu' debole.
 // Le KPI assenti da questo oggetto seguono il toggle Somma/Media scelto dall'utente.
-const KAVG={"D/MIN":"avg","TQR":"avg","sRPE":"avg","FC rip":"min","FCmed":"avg","FCmax":"max","Vmax":"max","Amax":"max","Dmax":"peakneg"};
+const KAVG={"D/MIN":"avg","TQR":"avg","sRPE":"avg","FC rip":"min","FCmed":"avg","FCmax":"max","Vmax":"max","Amax":"max","Dmax":"peakneg","T<5w":"avg"};
 // Gruppi KPI come divisi da linee doppie rosse nel file .xls originale
-const KPI_GROUP_SIZES=[4,7,6,4,8,4,3]; // Carico(TQR,sRPE,MIN,TL) | FC(FC rip..tFC>92) | Distanza(D/MIN..D>30) | Acc/Dec(DA>2..DD<-3) | Norm.(nD>16..nDD<-3) | TL GPS(TLGPSL..T) | Picchi(Vmax,Amax,Dmax)
+const KPI_GROUP_SIZES=[4,7,6,4,8,4,4]; // Carico(TQR,sRPE,MIN,TL) | FC(FC rip..tFC>92) | Distanza(D/MIN..D>30) | Acc/Dec(DA>2..DD<-3) | Norm.(nD>16..nDD<-3) | TL GPS(TLGPSL..T) | Picchi(T<5w %, Vmax,Amax,Dmax)
 const KPI_GROUP=(()=>{const a=[];KPI_GROUP_SIZES.forEach((sz,gi)=>{for(let i=0;i<sz;i++)a.push(gi+1);});return a;})();
 const SCEN={"Normale":{w1:30,w2:30,w3:25,w4:15},"Settimana corta":{w1:15,w2:20,w3:20,w4:45},"Rientro":{w1:40,w2:15,w3:15,w4:30},"Pre-season":{w1:20,w2:45,w3:15,w4:20},"Post-partita":{w1:35,w2:20,w3:25,w4:20}};
 
@@ -414,10 +422,10 @@ function fm(v,d=0){if(v==null||isNaN(v))return'—';return v.toLocaleString('it-
 function kpiDecimals(k){
   if(k==='D/MIN')return 1;
   if(k==='sRPE')return 2;
-  if(k==='Vmax'||k==='Amax'||k==='Dmax')return 1;
+  if(k==='Vmax'||k==='Amax'||k==='Dmax'||k==='T<5w')return 1;
   return 0;
 }
-const KPI_LABEL={"TQR":"TQR","TL":"TL sRPE"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
+const KPI_LABEL={"TQR":"TQR","TL":"TL sRPE","T<5w":"T<5w %"}; // etichetta mostrata all'utente; la chiave dati resta "TQR"
 function kpiLabel(k){return KPI_LABEL[k]||k;}
 // Aggrega un array di valori secondo: 1) la modalita' FISSA in KAVG se presente per quel KPI,
 // altrimenti 2) la modalita' globale passata (toggle Somma/Media dell'utente).
@@ -472,8 +480,8 @@ function anomalyBadge(anomalies){
 function scenFromSess(n){if(n>=8)return"Pre-season";if(n>=5)return"Normale";if(n>=3)return"Settimana corta";return"Post-partita";}
 
 // ===== REPORT (seduta / partita) =====
-const REPORT_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','D>30','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];
-const REPORT_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1};
+const REPORT_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','D>30','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax','T<5w'];
+const REPORT_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1,'T<5w':1};
 const REPORT_TYPE={'T':'Allenamento','M':'Partita','R':'Recupero'};
 let repVal='abs';
 function repSetVal(m){repVal=m;document.getElementById('repValA').classList.toggle('active',m==='abs');document.getElementById('repValP').classList.toggle('active',m==='pct');repRender();}

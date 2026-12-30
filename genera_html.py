@@ -19,7 +19,7 @@ COLS = [
     "nD>16", "nD>20", "nD>25", "nD>30",
     "nDA>2", "nDA>3", "nDD<-2", "nDD<-3",
     "TLGPSL", "TLGPSM", "TLGPSH", "TLGPST",
-    "Vmax", "Amax", "Dmax",
+    "Vmax", "Amax", "Dmax", "T<5w",
 ]
 # Se una colonna viene rinominata nel file Excel di origine, basta aggiungere una riga qui
 # (nome nuovo nel file : nome che la dashboard si aspetta) invece di modificare tutto il resto.
@@ -54,7 +54,7 @@ def round_value(col, val):
     if mins is not None:
         if col in TEXT_COLS:
             return "%02d:%02d" % (int(mins // 60), int(mins % 60))
-        if col == "MIN":
+        if col in ("MIN", "T<5w"):
             return round(mins, 1)
         return None
     if isinstance(val, str) and val.strip().upper() in EXCEL_ERRORS:
