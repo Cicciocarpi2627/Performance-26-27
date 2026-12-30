@@ -7,6 +7,7 @@ Uso:
 import sys
 import re
 import json
+import datetime
 import pandas as pd
 
 COLS = [
@@ -34,8 +35,27 @@ EXCEL_ERRORS = {"#REF!", "#VALUE!", "#DIV/0!", "#N/A", "#NULL!", "#NUM!", "#NAME
 # DIFF ora contiene valori misti: 1 (differenziato), "S" (titolare), "N" (non titolare) —
 # va trattato come testo/valore-cosi'-com'e', non forzato a intero come le altre colonne numeriche.
 TEXT_COLS = {"PLAYER", "SESSION TYPE", "AM/PM", "DIFF"}
+def time_to_minutes(col, val):
+    """Se val e' un'ora/durata Excel ritorna i minuti, altrimenti None (la colonna DATA e' esclusa)."""
+    if isinstance(val, datetime.timedelta):
+        return val.total_seconds() / 60
+    if isinstance(val, datetime.time):
+        return val.hour * 60 + val.minute + val.second / 60
+    if isinstance(val, datetime.datetime) and col != "DATA":
+        return (val - datetime.datetime(1899, 12, 31)).total_seconds() / 60
+    return None
 def round_value(col, val):
-    if pd.isna(val):
+    if val is None or pd.isna(val):
+        return None
+    # Celle Excel in formato "ora"/"durata" (es. 1:30) al posto di un numero: pandas le legge come
+    # datetime.time, timedelta o datetime del 1900. MIN -> minuti (1:30 = 90); colonne di testo -> "HH:MM";
+    # altre colonne numeriche -> vuoto (e segnalato nel log).
+    mins = time_to_minutes(col, val)
+    if mins is not None:
+        if col in TEXT_COLS:
+            return "%02d:%02d" % (int(mins // 60), int(mins % 60))
+        if col == "MIN":
+            return round(mins, 1)
         return None
     if isinstance(val, str) and val.strip().upper() in EXCEL_ERRORS:
         return None
@@ -55,7 +75,11 @@ def round_value(col, val):
             return round(float(val), 1)
         except (ValueError, TypeError):
             return None
-    return val
+    if hasattr(val, "item"):       # tipi numpy (int64, bool_...)
+        val = val.item()
+    if isinstance(val, (int, float, str, bool)):
+        return val
+    return None                    # qualsiasi altro tipo non serializzabile in JSON
 def build_records(xlsx_path):
     df = pd.read_excel(xlsx_path)
     df = df.dropna(axis=1, how="all")
@@ -81,6 +105,20 @@ def build_records(xlsx_path):
     if error_cells:
         print(f"ATTENZIONE: trovati {len(error_cells)} valori con errore Excel (verranno trattati come vuoti):")
         for line in error_cells:
+            print(line)
+
+    time_cells = []
+    for col in COLS:
+        if col not in df.columns:
+            continue
+        mask = df[col].apply(lambda v: time_to_minutes(col, v) is not None)
+        for idx in df[mask].index:
+            player = df.at[idx, "PLAYER"] if "PLAYER" in df.columns else "?"
+            date = df.at[idx, "DATA"] if "DATA" in df.columns else "?"
+            time_cells.append(f"  - {date} | {player} | colonna '{col}' = {df.at[idx, col]!r}")
+    if time_cells:
+        print(f"ATTENZIONE: {len(time_cells)} celle in formato ORA invece che numero (MIN convertito in minuti, le altre lasciate vuote) - correggi nel file Excel:")
+        for line in time_cells:
             print(line)
 
     records = []
