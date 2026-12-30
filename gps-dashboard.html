@@ -847,7 +847,7 @@ function tInit(){
   const tHidden=(k,i)=>TEAM_HIDDEN_GROUPS.includes(KPI_GROUP[i])||TEAM_HIDDEN_KPIS.includes(k);
   const GROUP_NAMES={1:'Carico',2:'FC',3:'Distanza',4:'Acc/Dec',5:'N. Eventi',6:'Training Load',7:'Smax'};
   const byGroup={};
-  KPIS.forEach((k,i)=>{if(tHidden(k,i))return;const g=KPI_GROUP[i];(byGroup[g]=byGroup[g]||[]).push(k);});
+  KPIS.forEach((k,i)=>{if(tHidden(k,i))return;const g=(k==='T<5w')?1:KPI_GROUP[i];(byGroup[g]=byGroup[g]||[]).push(k);}); // T<5w % mostrato nel menu Carico
   tog.innerHTML='';
   function summaryText(list){
     const sel=list.filter(k=>tActKPI.has(k));
