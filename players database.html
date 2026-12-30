@@ -3390,12 +3390,13 @@ async function loadPlayerGps(pid){
   }catch(e){ console.warn('GPS non disponibile',e); return; }
   const key=r=>r.DATA+'|'+(r['AM/PM']||'');
   const tkeys=new Set(gpsTeam.map(key));
+  const allMine=gpsMine.slice();
   const list=gpsMine.filter(r=>tkeys.has(key(r))).sort((a,b)=>key(b).localeCompare(key(a)));
   gpsMine=list;
   if(!list.length) return;
   const tmap={}; gpsTeam.forEach(r=>tmap[key(r)]=r);
   const opts=list.map(r=>{const t=tmap[key(r)];return `<option value="${key(r)}">${gpsDate(r.DATA).slice(0,5)}${r['AM/PM']?' '+r['AM/PM']:''} · ${GPS_TYPE[t['SESSION TYPE']]||'Seduta'}${t['NEXT MD']!=null?' · '+gpsMd(t['NEXT MD']):''}</option>`}).join('');
-  box.innerHTML=`<details class="ph-sec ph-rep"><summary>I miei report</summary>
+  box.innerHTML=gpsBest(allMine,tmap)+`<details class="ph-sec ph-rep"><summary>I miei report</summary>
     <div class="ph-bar"><select id="gps-sel">${opts}</select></div>
     <div class="ph-bar"><button id="gps-abs" class="on">Valori assoluti</button><button id="gps-pct">% sul volume</button>
       <button id="gps-pdf">Scarica PDF</button><button id="gps-print">Stampa</button></div>
@@ -3407,6 +3408,21 @@ async function loadPlayerGps(pid){
   document.getElementById('gps-pdf').addEventListener('click',gpsPdf);
   document.getElementById('gps-print').addEventListener('click',gpsPrint);
   gpsRender();
+}
+
+// Record personali: velocità, accelerazione e decelerazione massime (dal primo dato della stagione)
+function gpsBest(rows,tmap){
+  const key=r=>r.DATA+'|'+(r['AM/PM']||'');
+  const best=(k,dir)=>{let b=null;rows.forEach(r=>{const v=r[k];if(v==null||isNaN(v))return;if(b==null||(dir>0?v>b[k]:v<b[k]))b=r;});return b;};
+  const items=[['Vmax','Velocità max','km/h',1,1],['Amax','Accelerazione max','m/s²',1,2],['Dmax','Decelerazione max','m/s²',-1,2]];
+  const cards=items.map(([k,lbl,u,dir,dec])=>{
+    const r=best(k,dir);
+    const v=r?Number(r[k]).toLocaleString('it-IT',{minimumFractionDigits:dec>1?1:1,maximumFractionDigits:1}):'–';
+    const t=r&&tmap[key(r)]?(GPS_TYPE[tmap[key(r)]['SESSION TYPE']]||'Seduta'):'';
+    const sub=r?`${gpsDate(r.DATA)}${t?' · '+t:''}`:'nessun dato';
+    return `<div style="flex:1 1 140px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface,#fff)"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">${lbl}</div><div style="font-size:26px;font-weight:800;color:#C8102E;line-height:1.15;margin-top:2px">${v}<span style="font-size:12px;font-weight:600;color:var(--muted);margin-left:4px">${u}</span></div><div style="font-size:11.5px;color:var(--muted);margin-top:2px">${sub}</div></div>`;
+  }).join('');
+  return `<div class="ph-sec" style="margin-bottom:12px"><div style="font-size:13px;font-weight:700;margin:0 0 8px">I miei record <span style="font-weight:500;color:var(--muted)">(migliore della stagione)</span></div><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div></div>`;
 }
 function gpsToggle(){document.getElementById('gps-abs').classList.toggle('on',!gpsPct);document.getElementById('gps-pct').classList.toggle('on',gpsPct);gpsRender();}
 function gpsBuild(){
