@@ -3371,9 +3371,9 @@ function pmRender(){
 }
 
 // ───────────── Area GPS del giocatore: report per allenamento/partita ─────────────
-const GPS_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax'];
-const GPS_LBL={'MIN':'Minuti','D':'Distanza (m)','D/MIN':'Distanza/min (m)','D>16':'Dist. >16 km/h','D>20':'Dist. >20 km/h','D>25':'Dist. >25 km/h','DA>2':'Acc. >2 m/s²','DA>3':'Acc. >3 m/s²','DD<-2':'Dec. <-2 m/s²','DD<-3':'Dec. <-3 m/s²','TL':'TL sRPE','sRPE':'sRPE','TQR':'TQR','TLGPST':'TL GPS','Vmax':'Vmax (km/h)'};
-const GPS_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1};
+const GPS_KPIS=['MIN','D','D/MIN','D>16','D>20','D>25','DA>2','DA>3','DD<-2','DD<-3','TL','sRPE','TQR','TLGPST','Vmax','T<5w'];
+const GPS_LBL={'MIN':'Minuti','D':'Distanza (m)','D/MIN':'Distanza/min (m)','D>16':'Dist. >16 km/h','D>20':'Dist. >20 km/h','D>25':'Dist. >25 km/h','DA>2':'Acc. >2 m/s²','DA>3':'Acc. >3 m/s²','DD<-2':'Dec. <-2 m/s²','DD<-3':'Dec. <-3 m/s²','TL':'TL sRPE','sRPE':'sRPE','TQR':'TQR','TLGPST':'TL GPS','Vmax':'Vmax (km/h)','T<5w':'T<5w %'};
+const GPS_DEC={'MIN':0,'D/MIN':1,'TL':1,'sRPE':1,'TQR':1,'Vmax':1,'T<5w':1};
 const GPS_PCT={'D>16':'D','D>20':'D','D>25':'D','DA>2':'D','DA>3':'D','DD<-2':'D','DD<-3':'D'};
 const GPS_TYPE={'T':'Allenamento','M':'Partita','R':'Recupero'};
 let gpsMine=[],gpsTeam=[],gpsName='',gpsPct=false;
@@ -3387,6 +3387,8 @@ async function loadPlayerGps(pid){
     const [me,tm]=await Promise.all([getDoc(doc(db,'gpsData',pid)),getDoc(doc(db,'gpsData','team'))]);
     if(!me.exists()||!tm.exists()){ return; }  // nessun dato GPS ancora: sezione nascosta
     gpsMine=JSON.parse(me.data().json||'[]'); gpsTeam=JSON.parse(tm.data().json||'[]'); gpsName=me.data().nome||'';
+    // T<5w: dal file e' un tempo (minuti); qui si mostra in % sulla durata della seduta (MIN)
+    [gpsMine,gpsTeam].forEach(a=>a.forEach(r=>{if(r['T<5w min']===undefined&&Object.prototype.hasOwnProperty.call(r,'T<5w')){const x=r['T<5w'];r['T<5w min']=x;r['T<5w']=(x!=null&&r.MIN>0)?Math.round(x/r.MIN*1000)/10:null;}}));
   }catch(e){ console.warn('GPS non disponibile',e); return; }
   const key=r=>r.DATA+'|'+(r['AM/PM']||'');
   const tkeys=new Set(gpsTeam.map(key));
