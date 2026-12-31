@@ -37,6 +37,8 @@ EXCEL_ERRORS = {"#REF!", "#VALUE!", "#DIV/0!", "#N/A", "#NULL!", "#NUM!", "#NAME
 TEXT_COLS = {"PLAYER", "SESSION TYPE", "AM/PM", "DIFF"}
 def time_to_minutes(col, val):
     """Se val e' un'ora/durata Excel ritorna i minuti, altrimenti None (la colonna DATA e' esclusa)."""
+    if val is pd.NaT or (isinstance(val, float) and val != val):
+        return None
     if isinstance(val, datetime.timedelta):
         return val.total_seconds() / 60
     if isinstance(val, datetime.time):
@@ -111,6 +113,8 @@ def build_records(xlsx_path):
     for col in COLS:
         if col not in df.columns:
             continue
+        if col in ("MIN", "T<5w"):
+            continue   # colonne in formato durata: attese, convertite in minuti senza segnalazione
         mask = df[col].apply(lambda v: time_to_minutes(col, v) is not None)
         for idx in df[mask].index:
             player = df.at[idx, "PLAYER"] if "PLAYER" in df.columns else "?"
