@@ -1003,7 +1003,7 @@ function tsInit(){
   const tog=document.getElementById('tsKpiTog');
   const TS_GROUP_NAMES={1:'Carico',2:'FC',3:'Distanza',4:'Acc/Dec',5:'N. Eventi',6:'Training Load',7:'Smax'};
   const tsByGroup={};
-  KPIS.forEach((k,i)=>{const g=KPI_GROUP[i];(tsByGroup[g]=tsByGroup[g]||[]).push(k);});
+  KPIS.forEach((k,i)=>{const g=(k==='T<5w')?1:KPI_GROUP[i];(tsByGroup[g]=tsByGroup[g]||[]).push(k);}); // T<5w % nel menu Carico
   tog.innerHTML='';
   function tsSummaryText(list){
     const sel=list.filter(k=>tsActKPI.has(k));
